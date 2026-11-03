@@ -2,62 +2,100 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import { getNewEmails } from "./gmail/emails.js";
+import { getEmailDetails } from "./gmail/message.js";
 
 serveStdio(() => {
-  const server = new McpServer({
-    name: "job-hunter-agent",
-    version: "0.1.0",
-  });
+    const server = new McpServer({
+        name: "job-hunter-agent",
+        version: "0.1.0",
+    });
 
-  server.registerTool(
-    "ping",
-    {
-      description: "Check that Job Hunter Agent is running",
-      inputSchema: z.object({}),
-    },
-    async () => ({
-      content: [
+    server.registerTool(
+        "ping",
         {
-          type: "text",
-          text: "Job Hunter Agent is alive!",
+            description: "Check that Job Hunter Agent is running",
+            inputSchema: z.object({}),
         },
-      ],
-    }),
-  );
-
-  server.registerTool(
-    "get_new_emails",
-    {
-        description: "Get recent unread emails from Gmail",
-        inputSchema: z.object({}),
-    },
-    async () => {
-        try {
-        const emails = await getNewEmails();
-
-        return {
+        async () => ({
             content: [
-            {
-                type: "text",
-                text: JSON.stringify(emails, null, 2),
-            },
+                {
+                    type: "text",
+                    text: "Job Hunter Agent is alive!",
+                },
             ],
-        };
-        } catch (error) {
-        return {
-            isError: true,
-            content: [
-            {
-                type: "text",
-                text: error instanceof Error
-                ? error.message
-                : "Gmail error",
-            },
-            ],
-        };
-        }
-    },
+        }),
     );
 
-  return server;
+    server.registerTool(
+        "get_new_emails",
+        {
+            description: "Get recent unread emails from Gmail",
+            inputSchema: z.object({}),
+        },
+        async () => {
+            try {
+                const emails = await getNewEmails();
+
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: JSON.stringify(emails, null, 2),
+                        },
+                    ],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [
+                        {
+                            type: "text",
+                            text: error instanceof Error
+                                ? error.message
+                                : "Gmail error",
+                        },
+                    ],
+                };
+            }
+        },
+    );
+
+    server.registerTool(
+        "get_email_details",
+        {
+            description: "Get full content and links from a Gmail message by ID",
+            inputSchema: z.object({
+                messageId: z.string().min(1),
+            }),
+        },
+        async ({ messageId }) => {
+            try {
+                const email = await getEmailDetails(messageId);
+
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: JSON.stringify(email, null, 2),
+                        },
+                    ],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [
+                        {
+                            type: "text",
+                            text: error instanceof Error
+                                ? error.message
+                                : "Gmail error",
+                        },
+                    ],
+                };
+            }
+        },
+    );
+
+
+    return server;
 });
