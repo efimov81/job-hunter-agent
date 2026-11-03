@@ -1,9 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
+
 import { getNewEmails } from "./gmail/emails.js";
 import { getEmailDetails } from "./gmail/message.js";
 import { getVacancyDetails } from "./jobs/hh.js";
+import { searchHHVacancies } from "./jobs/search.js";
+import { searchHHVacanciesBatch } from "./jobs/search.js";
 
 serveStdio(() => {
     const server = new McpServer({
@@ -134,6 +137,86 @@ serveStdio(() => {
         },
     );
 
+    server.registerTool(
+        "search_hh_vacancies",
+        {
+            description:
+                "Search HH.ru vacancies by query and return vacancy links, titles, companies, salaries and short descriptions.",
+            inputSchema: z.object({
+                text: z.string().min(2),
+                area: z.string().optional(),
+                page: z.number().int().min(0).default(0),
+                perPage: z.number().int().min(1).max(100).default(20),
+            }),
+        },
+        async ({ text, area, page, perPage }) => {
+            try {
+                const result = await searchHHVacancies({
+                    text,
+                    area,
+                    page,
+                    perPage,
+                });
+
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: JSON.stringify(result, null, 2),
+                        },
+                    ],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [
+                        {
+                            type: "text",
+                            text:
+                                error instanceof Error
+                                    ? error.message
+                                    : "HH search error",
+                        },
+                    ],
+                };
+            }
+        },
+    );
+
+    server.registerTool(
+        "search_hh_vacancies_batch",
+        {
+            description:
+                "Search multiple remote job queries on HH.ru, collect vacancies and deduplicate them.",
+            inputSchema: z.object({
+                queries: z.array(z.string().min(2)).min(1).max(15),
+                perQuery: z.number().int().min(1).max(100).default(20),
+            }),
+        },
+        async ({ queries, perQuery }) => {
+            try {
+                const result = await searchHHVacanciesBatch({
+                    queries,
+                    perQuery,
+                });
+
+                return {
+                    content: [{
+                        type: "text",
+                        text: JSON.stringify(result, null, 2),
+                    }],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [{
+                        type: "text",
+                        text: error instanceof Error ? error.message : "Search error",
+                    }],
+                };
+            }
+        },
+    );
 
     return server;
 });
