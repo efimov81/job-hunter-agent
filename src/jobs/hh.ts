@@ -7,7 +7,10 @@ export async function getVacancyDetails(url: string) {
   // Пока разрешаем только публичные вакансии hh.ru
   if (
     parsedUrl.protocol !== "https:" ||
-    !["hh.ru", "www.hh.ru"].includes(parsedUrl.hostname) ||
+    !(
+      parsedUrl.hostname === "hh.ru" ||
+      parsedUrl.hostname.endsWith(".hh.ru")
+    ) ||
     !/^\/vacancy\/\d+/.test(parsedUrl.pathname)
   ) {
     throw new Error("Unsupported vacancy URL");
@@ -30,10 +33,10 @@ export async function getVacancyDetails(url: string) {
 
   if (
     finalUrl.protocol !== "https:" ||
-  !(
-    finalUrl.hostname === "hh.ru" ||
-    finalUrl.hostname.endsWith(".hh.ru")
-  )
+    !(
+      finalUrl.hostname === "hh.ru" ||
+      finalUrl.hostname.endsWith(".hh.ru")
+    )
   ) {
     throw new Error("Unexpected redirect destination");
   }

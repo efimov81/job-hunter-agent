@@ -1,2 +1,5 @@
 client secret
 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
+
+DB
+\\wsl.localhost\Ubuntu-24.04\home\danil\projects\job-hunter-agent\data\jobs.sqlite
