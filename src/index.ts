@@ -3,6 +3,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import { getNewEmails } from "./gmail/emails.js";
 import { getEmailDetails } from "./gmail/message.js";
+import { getVacancyDetails } from "./jobs/hh.js";
 
 serveStdio(() => {
     const server = new McpServer({
@@ -89,6 +90,43 @@ serveStdio(() => {
                             text: error instanceof Error
                                 ? error.message
                                 : "Gmail error",
+                        },
+                    ],
+                };
+            }
+        },
+    );
+
+
+    server.registerTool(
+        "get_vacancy_details",
+        {
+            description: "Read a public HH.ru vacancy and extract its details",
+            inputSchema: z.object({
+                url: z.string().url(),
+            }),
+        },
+        async ({ url }) => {
+            try {
+                const vacancy = await getVacancyDetails(url);
+
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: JSON.stringify(vacancy, null, 2),
+                        },
+                    ],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [
+                        {
+                            type: "text",
+                            text: error instanceof Error
+                                ? error.message
+                                : "Vacancy parsing error",
                         },
                     ],
                 };
