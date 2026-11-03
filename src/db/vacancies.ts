@@ -113,3 +113,25 @@ export function getVacancyStats() {
     count: number;
   }>;
 }
+
+export function getVacanciesForAnalysis(limit = 5) {
+  return db.prepare(`
+    SELECT
+      v.id,
+      v.url,
+      v.title,
+      v.company,
+      v.salary,
+      v.work_format,
+      v.description,
+      v.matched_queries
+    FROM vacancies v
+    LEFT JOIN vacancy_analyses a ON a.vacancy_id = v.id
+    WHERE v.status = 'collected'
+      AND a.vacancy_id IS NULL
+      AND v.description IS NOT NULL
+      AND v.description != ''
+    ORDER BY v.created_at ASC
+    LIMIT ?
+  `).all(limit);
+}
