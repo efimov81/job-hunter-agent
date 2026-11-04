@@ -32,26 +32,37 @@ async function main() {
       console.log(JSON.stringify(result, null, 2));
 
       // После поиска ставим отдельную задачу загрузки описаний.
-      const detailsJobId = await boss.send(
-        FETCH_VACANCY_DETAILS_QUEUE,
-        {
-          runId: result.runId,
-          detailsLimit: job.data.detailsLimit,
-        },
-        {
-          retryLimit: 2,
-          retryDelay: 60,
-          retryBackoff: true,
-        },
-      );
+      try {
+        const detailsJobId = await boss.send(
+          FETCH_VACANCY_DETAILS_QUEUE,
+          {
+            detailsLimit: job.data.detailsLimit,
+          },
+          {
+            retryLimit: 2,
+            retryDelay: 60,
+            retryBackoff: true,
+          },
+        );
 
-      if (!detailsJobId) {
-        throw new Error("Не удалось поставить загрузку описаний в очередь");
+        if (detailsJobId) {
+          console.log(
+            `[Worker] Задача загрузки описаний поставлена: ${detailsJobId}`,
+          );
+        } else {
+          console.log(
+            "[Worker] Задача загрузки уже существует или не была поставлена.",
+          );
+        }
+      } catch (error) {
+        console.error(
+          "[Worker] Поиск завершён, но не удалось поставить загрузку описаний:",
+          error,
+        );
+
+        // Не выбрасываем ошибку: повторный поиск не нужен.
+        // Необработанные вакансии останутся в PostgreSQL.
       }
-
-      console.log(
-        `[Worker] Задача загрузки описаний поставлена: ${detailsJobId}`,
-      );
     },
   );
 

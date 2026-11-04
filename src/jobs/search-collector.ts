@@ -66,10 +66,10 @@ export async function searchHHVacancies({
     await prisma.collectionRun.update({
       where: { id: run.id },
       data: {
-        // status: "COMPLETED",
+        status: "COMPLETED",
         searchedCount: searched,
         foundCount: uniqueFound,
-        // finishedAt: new Date(),
+        finishedAt: new Date(),
       },
     });
 

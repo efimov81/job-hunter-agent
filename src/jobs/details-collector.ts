@@ -1,3 +1,4 @@
+
 import { getVacancyDetails } from "./hh.js";
 
 import {
@@ -7,17 +8,13 @@ import {
   getVacancyStats,
 } from "../db/vacancies.js";
 
-import { prisma } from "../db/prisma.js";
-
 interface DetailsCollectorOptions {
-  runId: string;
   detailsLimit?: number;
 }
 
 export async function collectVacancyDetails({
-  runId,
   detailsLimit = 10,
-}: DetailsCollectorOptions) {
+}: DetailsCollectorOptions = {}) {
   const pending = await getPendingVacancies(detailsLimit);
 
   let collected = 0;
@@ -53,18 +50,7 @@ export async function collectVacancyDetails({
     await new Promise((resolve) => setTimeout(resolve, 1200));
   }
 
-  await prisma.collectionRun.update({
-    where: { id: runId },
-    data: {
-      status: "COMPLETED",
-      collectedCount: collected,
-      failedCount: failed,
-      finishedAt: new Date(),
-    },
-  });
-
   return {
-    runId,
     attempted: pending.length,
     collected,
     failed,

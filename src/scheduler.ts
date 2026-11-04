@@ -1,7 +1,7 @@
-
 import { createBoss } from "./queue/boss.js";
 import {
   COLLECT_VACANCIES_QUEUE,
+  FETCH_VACANCY_DETAILS_QUEUE,
   defaultCollectionOptions,
 } from "./queue/tasks.js";
 
@@ -12,9 +12,12 @@ async function main() {
 
   try {
     await boss.start();
-    await boss.createQueue(COLLECT_VACANCIES_QUEUE);
 
-    // Ежедневный сбор в 14:00 по Иркутску
+    // Создаём обе очереди, если их ещё нет.
+    await boss.createQueue(COLLECT_VACANCIES_QUEUE);
+    await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
+
+    // Ежедневный сбор в 14:00 по Иркутску.
     await boss.schedule(
       COLLECT_VACANCIES_QUEUE,
       "0 14 * * *",
@@ -29,7 +32,7 @@ async function main() {
       },
     );
 
-    // Ежедневный сбор в 21:00 по Иркутску
+    // Ежедневный сбор в 21:00 по Иркутску.
     await boss.schedule(
       COLLECT_VACANCIES_QUEUE,
       "0 21 * * *",
@@ -44,14 +47,36 @@ async function main() {
       },
     );
 
+    // Загрузка описаний каждые 30 минут.
+    await boss.schedule(
+      FETCH_VACANCY_DETAILS_QUEUE,
+      "*/30 * * * *",
+      {
+        detailsLimit: defaultCollectionOptions.detailsLimit,
+      },
+      {
+        tz: TIMEZONE,
+        key: "details-every-30-minutes",
+        retryLimit: 2,
+        retryDelay: 60,
+        retryBackoff: true,
+        missed: "once",
+      },
+    );
+
     console.log("[Scheduler] Расписание зарегистрировано:");
 
-    const schedules = await boss.getSchedules(COLLECT_VACANCIES_QUEUE);
+    for (const queue of [
+      COLLECT_VACANCIES_QUEUE,
+      FETCH_VACANCY_DETAILS_QUEUE,
+    ]) {
+      const schedules = await boss.getSchedules(queue);
 
-    for (const schedule of schedules) {
-      console.log(
-        `  ${schedule.cron} | ${schedule.timezone} | ${schedule.key}`,
-      );
+      for (const schedule of schedules) {
+        console.log(
+          `  ${queue} | ${schedule.cron} | ${schedule.timezone} | ${schedule.key}`,
+        );
+      }
     }
 
     console.log("[Scheduler] Работаю. Ожидаю расписание...");

@@ -8,7 +8,6 @@ export interface CollectVacanciesJobData {
 }
 
 export interface FetchVacancyDetailsJobData {
-  runId: string;
   detailsLimit: number;
 }
 
