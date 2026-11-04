@@ -30,7 +30,7 @@ export async function collectHHVacancies({
   for (const vacancy of searchResult.items) {
     if (!vacancy.url || !vacancy.title) continue;
 
-    saveVacancyCard({
+    await saveVacancyCard({
       ...vacancy,
       url: vacancy.url,
       title: vacancy.title,
@@ -40,7 +40,7 @@ export async function collectHHVacancies({
   }
 
   // 3. Загружаем полные описания из базы.
-  const pending = getPendingVacancies(detailsLimit);
+  const pending = await getPendingVacancies(detailsLimit);
 
   let collected = 0;
   let failed = 0;
@@ -53,14 +53,17 @@ export async function collectHHVacancies({
         throw new Error("Vacancy description is empty");
       }
 
-      saveVacancyDetails(vacancy.id, details);
+      await saveVacancyDetails(vacancy.id, details);
       collected++;
 
       console.log(
         `[${collected + failed}/${pending.length}] Сохранена: ${vacancy.title}`,
       );
     } catch (error) {
-      markVacancyFetchFailed(vacancy.id);
+      await markVacancyFetchFailed(
+        vacancy.id,
+        error instanceof Error ? error.message : String(error),
+      );
       failed++;
 
       console.error(
@@ -78,7 +81,7 @@ export async function collectHHVacancies({
     uniqueFound: searchResult.totalUnique,
     collected,
     failed,
-    remaining: getPendingVacancies(1000).length,
-    stats: getVacancyStats(),
+    remaining: (await getPendingVacancies(1000)).length,
+    stats: await getVacancyStats(),
   };
 }

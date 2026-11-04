@@ -229,7 +229,7 @@ serveStdio(() => {
     server.registerTool(
         "save_vacancy_analysis",
         {
-            description: "Save AI analysis of a vacancy to SQLite",
+            description: "Save AI analysis of a vacancy to PostreSQL",
             inputSchema: z.object({
                 vacancyId: z.string().min(1),
                 score: z.number().int().min(0).max(100),
@@ -285,13 +285,13 @@ serveStdio(() => {
     server.registerTool(
         "get_vacancies_for_analysis",
         {
-            description: "Get unanalyzed vacancies with full descriptions from local SQLite database",
+            description: "Get unanalyzed vacancies with full descriptions from PostgreSQL",
             inputSchema: z.object({
                 limit: z.number().int().min(1).max(10).default(5),
             }),
         },
         async ({ limit }) => {
-            const vacancies = getVacanciesForAnalysis(limit);
+            const vacancies = await getVacanciesForAnalysis(limit);
 
             return {
                 content: [

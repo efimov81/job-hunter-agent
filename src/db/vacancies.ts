@@ -1,9 +1,9 @@
-import db from "./database.js";
+import { prisma } from "./prisma.js";
 
 export interface VacancyCard {
-  id: string;
+  id: string; // Внешний ID вакансии HH
   url: string;
-  title: string | null;
+  title: string;
   company: string | null;
   salary: string | null;
   area: string | null;
@@ -15,124 +15,330 @@ export interface VacancyCard {
   matchedQueries: string[];
 }
 
+interface VacancyDetails {
+  title: string;
+  company: string;
+  salary: string;
+  description: string;
+}
 
-export function saveVacancyCard(vacancy: VacancyCard) {
-  const existing = db.prepare(
-    "SELECT matched_queries FROM vacancies WHERE id = ?",
-  ).get(vacancy.id) as { matched_queries: string } | undefined;
+/**
+ * Преобразует дату публикации HH в Date.
+ * Не пытается интерпретировать произвольные русские строки
+ * через new Date().
+ */
+function parseHHDate(value: string | null): Date | null {
+  if (!value?.trim()) return null;
 
-  const previousQueries: string[] = existing
-    ? JSON.parse(existing.matched_queries || "[]")
-    : [];
+  const input = value.trim().toLowerCase();
+  const now = new Date();
 
-  const matchedQueries = [
-    ...new Set([...previousQueries, ...vacancy.matchedQueries]),
-  ];
+  const makeDate = (
+    year: number,
+    month: number,
+    day: number,
+    hour = 0,
+    minute = 0,
+  ) => new Date(year, month, day, hour, minute);
 
-  db.prepare(`
-    INSERT INTO vacancies (
-      id, url, title, company, salary, area,
-      work_format, published_at, requirement,
-      responsibility, card_text, matched_queries
-    )
-    VALUES (
-      @id, @url, @title, @company, @salary, @area,
-      @workFormat, @publishedAt, @requirement,
-      @responsibility, @cardText, @matchedQueries
-    )
-    ON CONFLICT(id) DO UPDATE SET
-      url = excluded.url,
-      title = COALESCE(excluded.title, vacancies.title),
-      company = COALESCE(excluded.company, vacancies.company),
-      salary = COALESCE(excluded.salary, vacancies.salary),
-      area = COALESCE(excluded.area, vacancies.area),
-      work_format = COALESCE(excluded.work_format, vacancies.work_format),
-      published_at = COALESCE(excluded.published_at, vacancies.published_at),
-      requirement = COALESCE(excluded.requirement, vacancies.requirement),
-      responsibility = COALESCE(excluded.responsibility, vacancies.responsibility),
-      card_text = COALESCE(excluded.card_text, vacancies.card_text),
-      matched_queries = excluded.matched_queries,
-      updated_at = CURRENT_TIMESTAMP
-  `).run({
-    ...vacancy,
-    matchedQueries: JSON.stringify(matchedQueries),
+  // Сегодня / вчера.
+  const relativeMatch = input.match(
+    /^(сегодня|вчера)(?:\s+в\s+(\d{1,2}):(\d{2}))?$/,
+  );
+
+  if (relativeMatch) {
+    const date = new Date(now);
+
+    if (relativeMatch[1] === "вчера") {
+      date.setDate(date.getDate() - 1);
+    }
+
+    if (relativeMatch[2]) {
+      date.setHours(
+        Number(relativeMatch[2]),
+        Number(relativeMatch[3]),
+        0,
+        0,
+      );
+    } else {
+      date.setHours(0, 0, 0, 0);
+    }
+
+    return date;
+  }
+
+  // Формат 03.11.2026 или 03.11.2026 в 14:30.
+  const numericMatch = input.match(
+    /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+в\s+(\d{1,2}):(\d{2}))?$/,
+  );
+
+  if (numericMatch) {
+    return makeDate(
+      Number(numericMatch[3]),
+      Number(numericMatch[2]) - 1,
+      Number(numericMatch[1]),
+      Number(numericMatch[4] ?? 0),
+      Number(numericMatch[5] ?? 0),
+    );
+  }
+
+  // Русские названия месяцев.
+  const months: Record<string, number> = {
+    января: 0,
+    янв: 0,
+    февраля: 1,
+    фев: 1,
+    марта: 2,
+    мар: 2,
+    апреля: 3,
+    апр: 3,
+    мая: 4,
+    май: 4,
+    июня: 5,
+    июн: 5,
+    июля: 6,
+    июл: 6,
+    августа: 7,
+    авг: 7,
+    сентября: 8,
+    сен: 8,
+    октября: 9,
+    окт: 9,
+    ноября: 10,
+    ноя: 10,
+    декабря: 11,
+    дек: 11,
+  };
+
+  const monthMatch = input.match(
+    /^(\d{1,2})\s+([а-яё]+)\.?(?:\s+(\d{4}))?(?:\s+в\s+(\d{1,2}):(\d{2}))?$/,
+  );
+
+  if (monthMatch) {
+    const day = Number(monthMatch[1]);
+    const month = months[monthMatch[2]];
+
+    if (month === undefined) return null;
+
+    let year = Number(monthMatch[3] ?? now.getFullYear());
+
+    let date = makeDate(
+      year,
+      month,
+      day,
+      Number(monthMatch[4] ?? 0),
+      Number(monthMatch[5] ?? 0),
+    );
+
+    // Если дата без года оказалась в будущем,
+    // вероятно, публикация была в прошлом году.
+    if (!monthMatch[3] && date.getTime() > now.getTime()) {
+      year--;
+      date = makeDate(
+        year,
+        month,
+        day,
+        Number(monthMatch[4] ?? 0),
+        Number(monthMatch[5] ?? 0),
+      );
+    }
+
+    return date;
+  }
+
+  // ISO-даты и другие однозначные числовые форматы.
+  if (/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(input)) {
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  return null;
+}
+
+/**
+ * Создаёт или обновляет вакансию.
+ * Возвращает внутренний Vacancy.id.
+ */
+export async function saveVacancyCard(
+  vacancy: VacancyCard,
+): Promise<string> {
+  const publishedAt = parseHHDate(vacancy.publishedAt);
+
+  const optionalFields = {
+    company: vacancy.company || undefined,
+    salary: vacancy.salary || undefined,
+    area: vacancy.area || undefined,
+    workFormat:
+      vacancy.workFormat && vacancy.workFormat !== "не указан"
+        ? vacancy.workFormat
+        : undefined,
+    publishedAt: publishedAt ?? undefined,
+    requirement: vacancy.requirement || undefined,
+    responsibility: vacancy.responsibility || undefined,
+    cardText: vacancy.cardText || undefined,
+  };
+
+  const saved = await prisma.vacancy.upsert({
+    where: {
+      source_sourceId: {
+        source: "HH",
+        sourceId: vacancy.id,
+      },
+    },
+    create: {
+      source: "HH",
+      sourceId: vacancy.id,
+      url: vacancy.url,
+      title: vacancy.title,
+      ...optionalFields,
+    },
+    update: {
+      url: vacancy.url,
+      title: vacancy.title,
+      ...optionalFields,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return saved.id;
+}
+
+/**
+ * Сохраняет полное описание вакансии.
+ * id — внутренний Vacancy.id, не ID HH.
+ */
+export async function saveVacancyDetails(
+  id: string,
+  details: VacancyDetails,
+): Promise<void> {
+  await prisma.vacancy.update({
+    where: { id },
+    data: {
+      title: details.title || undefined,
+      company: details.company || undefined,
+      salary: details.salary || undefined,
+      description: details.description,
+      collectionStatus: "COLLECTED",
+      descriptionFetchedAt: new Date(),
+      lastFetchError: null,
+    },
   });
 }
 
-export function saveVacancyDetails(
+/**
+ * Фиксирует ошибку получения полного описания.
+ */
+export async function markVacancyFetchFailed(
   id: string,
-  details: {
-    title: string;
-    company: string;
-    salary: string;
-    description: string;
-  },
+  error?: string,
+): Promise<void> {
+  await prisma.vacancy.update({
+    where: { id },
+    data: {
+      collectionStatus: "FETCH_FAILED",
+      lastFetchError: error ?? "Unknown error",
+    },
+  });
+}
+
+/**
+ * Получает вакансии, описание которых ещё нужно загрузить.
+ */
+export async function getPendingVacancies(limit = 20) {
+  return prisma.vacancy.findMany({
+    where: {
+      collectionStatus: {
+        in: ["DISCOVERED", "FETCH_FAILED"],
+      },
+    },
+    select: {
+      id: true,
+      url: true,
+      title: true,
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+    take: limit,
+  });
+}
+
+/**
+ * Статистика по состояниям сбора.
+ */
+export async function getVacancyStats() {
+  const groups = await prisma.vacancy.groupBy({
+    by: ["collectionStatus"],
+    _count: {
+      _all: true,
+    },
+  });
+
+  return groups.map((group) => ({
+    status: group.collectionStatus,
+    count: group._count._all,
+  }));
+}
+
+/**
+ * Получает вакансии для AI-анализа.
+ *
+ * Если передан agentKey, исключает вакансии,
+ * которые этот агент уже успешно проанализировал
+ * или сейчас анализирует.
+ */
+export async function getVacanciesForAnalysis(
+  limit = 5,
+  agentKey?: string,
 ) {
-  db.prepare(`
-    UPDATE vacancies SET
-      title = COALESCE(NULLIF(@title, ''), title),
-      company = COALESCE(NULLIF(@company, ''), company),
-      salary = COALESCE(NULLIF(@salary, ''), salary),
-      description = @description,
-      status = 'collected',
-      fetched_at = CURRENT_TIMESTAMP,
-      updated_at = CURRENT_TIMESTAMP
-    WHERE id = @id
-  `).run({ id, ...details });
-}
-
-export function markVacancyFetchFailed(id: string) {
-  db.prepare(`
-    UPDATE vacancies
-    SET status = 'fetch_failed',
-        updated_at = CURRENT_TIMESTAMP
-    WHERE id = ?
-  `).run(id);
-}
-
-export function getPendingVacancies(limit = 20) {
-  return db.prepare(`
-    SELECT id, url, title
-    FROM vacancies
-    WHERE status IN ('found', 'fetch_failed')
-    ORDER BY created_at ASC
-    LIMIT ?
-  `).all(limit) as Array<{
-    id: string;
-    url: string;
-    title: string | null;
-  }>;
-}
-
-export function getVacancyStats() {
-  return db.prepare(`
-    SELECT status, COUNT(*) AS count
-    FROM vacancies
-    GROUP BY status
-  `).all() as Array<{
-    status: string;
-    count: number;
-  }>;
-}
-
-export function getVacanciesForAnalysis(limit = 5) {
-  return db.prepare(`
-    SELECT
-      v.id,
-      v.url,
-      v.title,
-      v.company,
-      v.salary,
-      v.work_format,
-      v.description,
-      v.matched_queries
-    FROM vacancies v
-    LEFT JOIN vacancy_analyses a ON a.vacancy_id = v.id
-    WHERE v.status = 'collected'
-      AND a.vacancy_id IS NULL
-      AND v.description IS NOT NULL
-      AND v.description != ''
-    ORDER BY v.created_at ASC
-    LIMIT ?
-  `).all(limit);
+  return prisma.vacancy.findMany({
+    where: {
+      collectionStatus: "COLLECTED",
+      description: {
+        not: null,
+      },
+      ...(agentKey
+        ? {
+          analyses: {
+            none: {
+              agentKey,
+              status: {
+                in: ["QUEUED", "RUNNING", "COMPLETED"],
+              },
+            },
+          },
+        }
+        : {
+          analyses: {
+            none: {
+              status: {
+                in: ["QUEUED", "RUNNING", "COMPLETED"],
+              },
+            },
+          },
+        }),
+    },
+    select: {
+      id: true,
+      sourceId: true,
+      url: true,
+      title: true,
+      company: true,
+      salary: true,
+      workFormat: true,
+      description: true,
+      collectionResults: {
+        select: {
+          matchedQueries: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+    take: limit,
+  });
 }
