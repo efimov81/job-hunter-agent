@@ -14,6 +14,7 @@ import {
 import {
     getVacanciesForAnalysis,
 } from "./db/vacancies.js";
+import { getCandidateProfile } from "./db/profile.js";
 
 serveStdio(() => {
     const server = new McpServer({
@@ -297,6 +298,27 @@ serveStdio(() => {
                     {
                         type: "text",
                         text: JSON.stringify(vacancies, null, 2),
+                    },
+                ],
+            };
+        },
+    );
+
+    server.registerTool(
+        "get_candidate_profile",
+        {
+            description:
+                "Get the current candidate professional profile, skills, experience and career preferences from SQLite",
+            inputSchema: z.object({}),
+        },
+        async () => {
+            const profile = getCandidateProfile();
+
+            return {
+                content: [
+                    {
+                        type: "text",
+                        text: JSON.stringify(profile, null, 2),
                     },
                 ],
             };
