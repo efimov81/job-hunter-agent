@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "tsx src/index.ts",
     "collect": "tsx src/collect.ts",
+    "collect:direct": "tsx src/test-collector.ts",
     "worker": "tsx src/worker.ts",
     "typecheck": "tsc --noEmit",
     "db:studio": "prisma studio",
+    "scheduler": "tsx src/scheduler.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "test:gmail": "tsx src/test-gmail.ts"
   },
@@ -26,6 +28,7 @@
     "dotenv": "^18.0.9",
     "googleapis": "^189.0.0",
     "pg": "^8.23.1",
+    "pg-boss": "^12.38.0",
     "playwright": "^1.64.1",
     "zod": "^4.6.7"
   },
