@@ -76,15 +76,14 @@ export async function searchHHVacancies({
       .first()
       .waitFor({ timeout: 15000 });
 
-    const vacancies = await browserPage.evaluate((): VacancySearchItem[] => {
+    const vacancies = await browserPage.evaluate(() => {
       const cards = document.querySelectorAll<HTMLElement>(
         '[data-qa="vacancy-serp__vacancy"]',
       );
 
-      return Array.from(cards).map((card) => {
-        const getText = (selector: string): string | null =>
-          card.querySelector(selector)?.textContent?.trim() ?? null;
+      const result: VacancySearchItem[] = [];
 
+      for (const card of cards) {
         const titleLink = card.querySelector(
           '[data-qa="serp-item__title"]',
         );
@@ -102,23 +101,35 @@ export async function searchHHVacancies({
           workFormat = "office";
         }
 
-        return {
+        result.push({
           title: titleLink?.textContent?.trim() ?? null,
           url: href ? new URL(href, "https://hh.ru").toString() : null,
-          company: getText('[data-qa="vacancy-serp__vacancy-employer"]'),
-          salary: getText('[data-qa="vacancy-serp__vacancy-compensation"]'),
-          area: getText('[data-qa="vacancy-serp__vacancy-address"]'),
-          publishedAt: getText('[data-qa="vacancy-serp__vacancy-pubdate"]'),
-          requirement: getText(
-            '[data-qa="vacancy-serp__vacancy_snippet_requirement"]',
-          ),
-          responsibility: getText(
-            '[data-qa="vacancy-serp__vacancy_snippet_responsibility"]',
-          ),
+          company:
+            card.querySelector('[data-qa="vacancy-serp__vacancy-employer"]')
+              ?.textContent?.trim() ?? null,
+          salary:
+            card.querySelector('[data-qa="vacancy-serp__vacancy-compensation"]')
+              ?.textContent?.trim() ?? null,
+          area:
+            card.querySelector('[data-qa="vacancy-serp__vacancy-address"]')
+              ?.textContent?.trim() ?? null,
+          publishedAt:
+            card.querySelector('[data-qa="vacancy-serp__vacancy-pubdate"]')
+              ?.textContent?.trim() ?? null,
+          requirement:
+            card.querySelector(
+              '[data-qa="vacancy-serp__vacancy_snippet_requirement"]',
+            )?.textContent?.trim() ?? null,
+          responsibility:
+            card.querySelector(
+              '[data-qa="vacancy-serp__vacancy_snippet_responsibility"]',
+            )?.textContent?.trim() ?? null,
           workFormat,
           cardText,
-        };
-      });
+        });
+      }
+
+      return result;
     });
 
     const totalText = await browserPage

@@ -5,8 +5,12 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx src/index.ts",
-    "test:gmail": "tsx src/test-gmail.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "collect": "tsx src/collect.ts",
+    "worker": "tsx src/worker.ts",
+    "typecheck": "tsc --noEmit",
+    "db:studio": "prisma studio",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:gmail": "tsx src/test-gmail.ts"
   },
   "keywords": [],
   "author": "",
