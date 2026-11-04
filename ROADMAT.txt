@@ -1,3 +1,528 @@
+# Job Hunter Agent — контекст проекта и план продолжения
+
+## 1. Цель проекта
+
+Разрабатываю локальную систему поиска вакансий и AI-анализа для перехода из Full-Stack разработки в AI Engineering / AI Integration / AI Automation / Applied AI.
+
+Основные функции:
+- Автоматический поиск вакансий на HH.ru по нескольким сценариям.
+- Сбор карточек и полных описаний вакансий.
+- Дедупликация и хранение в PostgreSQL.
+- Отдельный учёт запусков сборщика.
+- Анализ вакансий несколькими AI-агентами/LLM для сравнения результатов.
+- Ручная оценка вакансий пользователем.
+- Отслеживание откликов и их статусов.
+- История каждого AI-запуска: агент, провайдер, модель, версия промпта и профиля, результат, причины, риски, недостающие навыки, токены, стоимость, длительность, ошибки.
+- В перспективе — удобный Web UI в виде лёгкой ATS.
+
+Важные принципы:
+- AI не меняет пользовательские решения и статусы.
+- Обычный код выполняет поиск, парсинг, дедупликацию, валидацию и сохранение.
+- LLM выполняет смысловой анализ подготовленных данных.
+- LLM не занимается самостоятельным поиском вакансий в интернете.
+- MCP-сервер не привязан к конкретной модели или AI-клиенту.
+- Архитектура должна допускать независимый запуск отдельных компонентов в будущем.
+
+## 2. Технологический стек
+
+- Node.js 24
+- TypeScript
+- PostgreSQL 17
+- Prisma 7
+- MCP Server
+- Playwright для сбора вакансий
+- HH.ru как первый источник
+- LangGraph.js — планируется для оркестрации AI-workflow
+- Claude / OpenAI / Gemini — сменные LLM-провайдеры
+- Langfuse — observability в будущем
+- n8n — расписания и интеграции при необходимости
+
+Не использовать NestJS и GraphQL: это не относится к текущему проекту.
+
+## 3. Окружение разработки
+
+- Windows + WSL2.
+- Ubuntu 24.04.
+- Проект находится в Linux-файловой системе:
+
+`/home/danil/projects/job-hunter-agent`
+
+- Node v24.22.1 через nvm.
+- npm 11.19.1.
+- Docker Desktop установлен и работает через WSL2.
+- PostgreSQL запускается через Docker Compose.
+- Само Node-приложение пока запускается непосредственно из Ubuntu:
+
+`npm run dev`
+
+Для non-interactive shell при необходимости:
+
+```bash
+source ~/.nvm/nvm.sh
+```
+
+## 4. Docker и PostgreSQL
+
+Файл `compose.yaml`:
+
+```yaml
+services:
+  postgres:
+    image: postgres:17
+    container_name: job-hunter-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: job_hunter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: job_hunter
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U job_hunter -d job_hunter"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+```
+
+PostgreSQL работает. Prisma Migrate применена, схема создана.
+
+**Осторожно:**
+- Не запускать `prisma migrate reset`.
+- Не выполнять `docker compose down -v`.
+- Не удалять Docker volume `postgres_data`.
+
+## 5. Prisma и БД
+
+Установлены:
+- `prisma@7.10.1`
+- `@prisma/client@7.10.1`
+- `@prisma/adapter-pg`
+- `pg`
+- `dotenv`
+
+Prisma 7 использует PostgreSQL adapter `PrismaPg`.
+
+Генератор в `prisma/schema.prisma`:
+
+```prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+```
+
+Клиент генерируется внутрь `src`, поскольку `tsconfig.json` ограничивает `rootDir` директорией `src`.
+
+Импорты:
+
+```ts
+import { PrismaClient } from "../generated/prisma/client.js";
+```
+
+Файл `src/db/prisma.ts` создаёт общий PrismaClient:
+
+```ts
+import "dotenv/config";
+
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../generated/prisma/client.js";
+
+const connectionString = process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error("DATABASE_URL is not configured");
+}
+
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+};
+
+function createPrismaClient() {
+  const adapter = new PrismaPg({ connectionString });
+  return new PrismaClient({ adapter });
+}
+
+export const prisma =
+  globalForPrisma.prisma ?? createPrismaClient();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+}
+```
+
+Успешно выполнялись:
+- `npx prisma format`
+- `npx prisma validate`
+- `npx prisma generate`
+- `npx prisma migrate dev --name init`
+- `npx prisma migrate status`
+
+Последний известный статус: одна миграция найдена, схема БД актуальна.
+
+## 6. Модели данных
+
+В `prisma/schema.prisma` уже описаны:
+
+- `Vacancy`
+- `SearchScenario`
+- `CollectionRun`
+- `CollectionResult`
+- `CandidateProfileVersion`
+- `AiAnalysisRun`
+- `HumanReview`
+- `Application`
+- `ApplicationEvent`
+
+Статусы сбора:
+- `DISCOVERED`
+- `COLLECTED`
+- `FETCH_FAILED`
+
+Статусы AI-запуска:
+- `QUEUED`
+- `RUNNING`
+- `COMPLETED`
+- `FAILED`
+
+Рекомендации AI:
+- `APPLY`
+- `CONSIDER`
+- `SKIP`
+
+Ручные решения:
+- `INTERESTED`
+- `MAYBE`
+- `NOT_INTERESTED`
+
+Статусы отклика:
+- `APPLIED`
+- `WAITING_RESPONSE`
+- `INTERVIEW`
+- `REJECTED`
+- `OFFER`
+- `ACCEPTED`
+- `WITHDRAWN`
+- `ARCHIVED`
+
+Важные особенности схемы:
+
+- `Vacancy.id` — внутренний cuid.
+- `Vacancy.sourceId` — ID вакансии на HH.
+- `Vacancy.url` — уникальный URL.
+- `CollectionResult` связывает вакансию с конкретным запуском сбора и хранит `matchedQueries`.
+- `AiAnalysisRun` хранит историю анализов. Новые анализы должны создавать новые записи, а не перезаписывать старые.
+- Одна вакансия может анализироваться несколькими агентами.
+
+## 7. Перенос профиля кандидата
+
+Старый профиль находился в SQLite.
+
+JSON перенесён в:
+
+`prisma/candidate-profile.json`
+
+Seed-файл:
+
+`prisma/seed.ts`
+
+Создана запись `CandidateProfileVersion` с `version = 1`.
+
+Пользователь подтвердил, что профиль успешно переехал в PostgreSQL.
+
+`src/db/profile.ts` уже переписан на Prisma:
+- `getCandidateProfile()` — асинхронно получает последнюю версию.
+- `updateCandidateProfile()` — создаёт новую версию профиля, не перезаписывая предыдущую.
+
+`src/index.ts` уже использует:
+
+```ts
+const profile = await getCandidateProfile();
+```
+
+## 8. Что мигрируем сейчас
+
+Переходим со старого SQLite на PostgreSQL.
+
+Старые вакансии и старые AI-анализы переносить не будем — сбор начнётся заново.
+
+SQLite:
+- `data/jobs.sqlite`
+- резервная копия `data/jobs-pre-postgres.sqlite`
+
+Резервная копия проверена через `PRAGMA integrity_check`.
+
+**SQLite-файлы не удалять.** Они остаются до успешного тестирования нового сборщика.
+
+Старые модули:
+- `src/db/database.ts`
+- `src/db/vacancies.ts`
+- `src/db/analysis.ts`
+
+Их нужно постепенно заменить на Prisma-реализации. Удалять SQLite-зависимости можно только после того, как все импорты старого DB-слоя исчезнут.
+
+## 9. Текущая структура проекта
+
+```text
+src/
+  db/
+    database.ts
+    prisma.ts
+    profile.ts
+    vacancies.ts
+    analysis.ts
+  gmail/
+    auth.ts
+    emails.ts
+    message.ts
+  jobs/
+    collector.ts
+    hh.ts
+    search.ts
+  generated/
+    prisma/
+  index.ts
+  test-collector.ts
+  test-gmail.ts
+  test-hh.ts
+  test-search.ts
+
+prisma/
+  schema.prisma
+  seed.ts
+  candidate-profile.json
+  migrations/
+
+.agents/
+  ... инструкции по Prisma ...
+
+compose.yaml
+prisma.config.ts
+package.json
+tsconfig.json
+```
+
+Возможны дополнительные файлы, не перечисленные здесь. Перед изменениями проверять фактическое состояние.
+
+## 10. Текущий этап — сборщик вакансий
+
+Сейчас работаем над переносом:
+
+`src/jobs/search.ts` → `src/jobs/collector.ts` → `src/db/vacancies.ts`
+
+### `src/jobs/search.ts`
+
+Файл был переписан целиком, поскольку при ручном редактировании сломались скобки.
+
+Он:
+- запускает Playwright;
+- ищет вакансии на HH;
+- извлекает карточки;
+- поддерживает пакетный поиск по нескольким запросам;
+- дедуплицирует результаты по ID HH;
+- собирает `matchedQueries`.
+
+После переписывания появились ошибки TypeScript:
+
+1. `Element.innerText` — решено указанием типа:
+
+```ts
+const cards = document.querySelectorAll<HTMLElement>(
+  '[data-qa="vacancy-serp__vacancy"]',
+);
+```
+
+2. Типы `url` и `title` были nullable, хотя для сохранения нужны обязательные значения.
+
+В `search.ts` добавлялся тип:
+
+```ts
+type ValidVacancySearchItem = VacancySearchItem & {
+  title: string;
+  url: string;
+};
+```
+
+и фильтрация:
+
+```ts
+items: vacancies.filter(
+  (item): item is ValidVacancySearchItem =>
+    Boolean(item.url && item.title),
+),
+```
+
+`BatchVacancy` должен наследоваться от `ValidVacancySearchItem`.
+
+### Последняя ошибка в `src/jobs/collector.ts`
+
+TypeScript выдавал:
+
+```text
+src/jobs/collector.ts:33:21 - error TS2345
+
+Type 'string | null' is not assignable to type 'string'.
+```
+
+Проблема: `saveVacancyCard()` требует обязательные `url` и `title`, но тип `searchResult.items` всё ещё допускает `null`.
+
+Последнее предложенное исправление — заменить цикл сохранения в `collector.ts`:
+
+```ts
+for (const vacancy of searchResult.items) {
+  if (!vacancy.url || !vacancy.title) continue;
+
+  saveVacancyCard({
+    ...vacancy,
+    url: vacancy.url,
+    title: vacancy.title,
+    workFormat: vacancy.workFormat ?? null,
+    cardText: vacancy.cardText ?? null,
+  });
+}
+```
+
+Пользователь ещё не сообщил результат повторной проверки TypeScript.
+
+**Первое действие в новом чате:**
+попросить результат:
+
+```bash
+npx tsc --noEmit
+```
+
+Не предполагать, что ошибка исправлена.
+
+## 11. Что делать дальше
+
+Порядок работ:
+
+### Этап A. Закончить TypeScript-проверку сборщика
+
+1. Проверить результат `npx tsc --noEmit`.
+2. Исправить оставшиеся ошибки по фактическому выводу.
+3. Не переписывать файлы без необходимости.
+
+### Этап B. Перенести `src/db/vacancies.ts` на Prisma
+
+Сохранить функции и смысл старого API, но сделать их асинхронными.
+
+Нужны функции:
+- `saveVacancyCard`
+- `saveVacancyDetails`
+- `markVacancyFetchFailed`
+- `getPendingVacancies`
+- `getVacancyStats`
+- `getVacanciesForAnalysis`
+
+Важные требования:
+- использовать внутренний `Vacancy.id`, а не ID HH;
+- `sourceId` хранит ID HH;
+- использовать `upsert` по уникальному источнику и `sourceId`;
+- сохранять `matchedQueries` через `CollectionResult`;
+- преобразовывать дату публикации безопасно: HH может возвращать «сегодня», «вчера», даты без года и другие локализованные строки;
+- не делать `new Date()` для произвольных русских строк;
+- при сохранении описания выставлять `COLLECTED` и `descriptionFetchedAt`;
+- при ошибке сохранять `FETCH_FAILED` и `lastFetchError`;
+- pending вакансии сортировать по `createdAt`;
+- статистику группировать по `collectionStatus`.
+
+### Этап C. Переписать `src/jobs/collector.ts`
+
+Сделать все вызовы DB async и использовать `await`.
+
+Дополнительно:
+- создавать `CollectionRun`;
+- записывать `querySnapshot`;
+- связывать вакансии с запуском через `CollectionResult`;
+- сохранять `matchedQueries`;
+- обновлять счётчики;
+- выставлять `COMPLETED` или `FAILED`;
+- корректно возвращать статистику.
+
+### Этап D. Перенести `src/db/analysis.ts`
+
+Новая модель `AiAnalysisRun` должна сохранять каждый анализ отдельной записью.
+
+Не использовать старый SQLite-подход `ON CONFLICT UPDATE`.
+
+Для записи анализа нужны:
+- vacancyId;
+- agentKey;
+- provider;
+- model;
+- promptVersion;
+- профиль / profileVersionId;
+- score;
+- recommendation;
+- reasons;
+- risks;
+- missingSkills;
+- summary;
+- rawOutput и метрики, если доступны.
+
+Нужно учесть, что текущий MCP-инструмент `save_vacancy_analysis` имеет более старый контракт. Его придётся обновить.
+
+### Этап E. Обновить MCP-инструменты
+
+В `src/index.ts`:
+- все DB-backed handlers должны использовать `await`;
+- проверить, что везде используются внутренние ID вакансий;
+- обновить описания, где ещё упоминается SQLite;
+- обновить `save_vacancy_analysis`;
+- сохранить существующие Gmail и HH инструменты без ненужных изменений.
+
+### Этап F. Удалить SQLite-зависимости
+
+Только после проверки отсутствия старых импортов:
+
+```bash
+grep -R "better-sqlite3\|database.js" -n src
+```
+
+После этого можно обсуждать удаление:
+- `src/db/database.ts`
+- SQLite-версий `vacancies.ts` и `analysis.ts`
+- `better-sqlite3`
+- `@types/better-sqlite3`
+
+SQLite-файлы и архив пока сохранять.
+
+### Этап G. Проверить весь цикл
+
+1. `npx tsc --noEmit`
+2. Запустить PostgreSQL.
+3. Запустить MCP-сервер.
+4. Проверить поиск HH.
+5. Проверить сохранение карточек.
+6. Проверить загрузку описаний.
+7. Проверить `CollectionRun` и `CollectionResult`.
+8. Проверить статистику.
+9. Проверить выдачу вакансий для AI-анализа.
+10. Проверить запись нескольких анализов одной вакансии без перезаписи предыдущих.
+11. Только после успешного теста считать миграцию DB завершённой.
+
+## 12. Правила работы над проектом
+
+- Сначала смотреть актуальный код и `git status`, а не полагаться только на эту сводку.
+- Не предполагать, что предложенные изменения уже применены.
+- Не менять несвязанные файлы.
+- Не трогать Gmail и HH parser без необходимости.
+- Если файл сломан из-за скобок или структуры, лучше дать целиком проверенную замену.
+- Перед массовыми изменениями объяснять, какие файлы меняются и зачем.
+- Не удалять данные, миграции, SQLite backup или Docker volume.
+- Не делать архитектурный оверинжиниринг.
+- Пользователь хочет понимать, что происходит, а не просто копировать команды.
+
+**Текущая точка:** Prisma и PostgreSQL подняты, профиль кандидата перенесён, `search.ts` переписан, 
+сейчас исправляем типы в `collector.ts`. 
+Следующий большой шаг — перенос `vacancies.ts` на Prisma и полноценная интеграция сборщика с `CollectionRun` / `CollectionResult`.
+
+
 порядок разработки
 1. PostgreSQL и нормальная схема данных.
 2. История вакансий, статусы и ручная обработка.
@@ -7,3 +532,18 @@
 6. LangGraph для управления агентами.
 7. Langfuse для измерения стоимости и качества.
 8. n8n для автоматизации поиска и уведомлений.
+
+
+План миграции
+1. src/db/prisma.ts — единое подключение к PostgreSQL.
+2. src/db/profile.ts — получение и создание версий профиля.
+3. src/db/vacancies.ts — сохранение вакансий, запусков сбора и результатов.
+4. src/db/analysis.ts — создание AI-запусков и статистика.
+5. src/jobs/collector.ts — переход на асинхронный Prisma.
+6. src/index.ts — обновление MCP-инструментов и их контрактов.
+7. Проверка TypeScript, тестовый сбор вакансий, проверка записей в Prisma Studio.
+8. Только после этого удаление better-sqlite3 и старой SQLite-инфраструктуры.
+Я бы начал с пунктов 1–2, затем перешёл к вакансиям и анализу. Старую SQLite-базу пока не удаляем.
+
+Для save_vacancy_analysis рекомендую сделать agentKey, provider, model и promptVersion обязательными.
+Иначе мы начнём накапливать историю запусков, в которой невозможно понять, кто и чем анализировал вакансию.
