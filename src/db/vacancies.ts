@@ -372,3 +372,103 @@ export async function getVacancyById(id: string) {
   };
 }
 
+export async function getVacancies(
+  page = 1,
+  limit = 20,
+) {
+  const safePage = Math.max(1, Math.floor(page));
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+  const skip = (safePage - 1) * safeLimit;
+
+  const [total, vacancies] = await Promise.all([
+    prisma.vacancy.count(),
+
+    prisma.vacancy.findMany({
+      skip,
+      take: safeLimit,
+
+      orderBy: [
+        { publishedAt: "desc" },
+        { createdAt: "desc" },
+      ],
+
+      select: {
+        id: true,
+        sourceId: true,
+        url: true,
+        title: true,
+        company: true,
+        salary: true,
+        area: true,
+        workFormat: true,
+        publishedAt: true,
+        collectionStatus: true,
+
+        analyses: {
+          take: 1,
+          orderBy: {
+            createdAt: "desc",
+          },
+          select: {
+            id: true,
+            status: true,
+            recommendation: true,
+            score: true,
+            summary: true,
+            createdAt: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  return {
+    items: vacancies.map(({ analyses, ...vacancy }) => ({
+      ...vacancy,
+      latestAnalysis: analyses[0] ?? null,
+    })),
+
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.ceil(total / safeLimit),
+    },
+  };
+}
+
+export async function getVacancyDetails(id: string) {
+  const vacancy = await prisma.vacancy.findUnique({
+    where: { id },
+
+    include: {
+      analyses: {
+        orderBy: {
+          createdAt: "desc",
+        },
+      },
+
+      reviews: {
+        orderBy: {
+          reviewedAt: "desc",
+        },
+      },
+
+      application: {
+        include: {
+          events: {
+            orderBy: {
+              occurredAt: "desc",
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!vacancy) {
+    return null;
+  }
+
+  return vacancy;
+}

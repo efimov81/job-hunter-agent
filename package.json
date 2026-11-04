@@ -12,13 +12,15 @@
     "db:studio": "prisma studio",
     "scheduler": "tsx src/scheduler.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "test:gmail": "tsx src/test-gmail.ts"
+    "test:gmail": "tsx src/test-gmail.ts",
+    "api": "tsx src/api/server.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@fastify/cors": "^11.4.0",
     "@google-cloud/local-auth": "^3.0.1",
     "@modelcontextprotocol/server": "^2.4.0",
     "@prisma/adapter-pg": "^7.10.1",
@@ -26,6 +28,7 @@
     "better-sqlite3": "^13.0.3",
     "cheerio": "^1.2.0",
     "dotenv": "^18.0.9",
+    "fastify": "^5.12.8",
     "googleapis": "^189.0.0",
     "pg": "^8.23.1",
     "pg-boss": "^12.38.0",

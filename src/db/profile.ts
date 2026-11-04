@@ -86,3 +86,17 @@ export async function updateCandidateProfile(
     updatedAt: created.createdAt,
   };
 }
+
+export async function getProfileVersions() {
+  return prisma.candidateProfileVersion.findMany({
+    orderBy: {
+      version: "desc",
+    },
+    select: {
+      id: true,
+      version: true,
+      label: true,
+      createdAt: true,
+    },
+  });
+}

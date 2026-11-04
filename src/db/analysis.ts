@@ -212,3 +212,98 @@ export async function failVacancyAnalysis(
     error: message,
   };
 }
+
+export async function getAnalyses(page = 1, limit = 20) {
+  const safePage = Math.max(1, Math.floor(page));
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+  const skip = (safePage - 1) * safeLimit;
+
+  const [total, analyses] = await Promise.all([
+    prisma.aiAnalysisRun.count(),
+
+    prisma.aiAnalysisRun.findMany({
+      skip,
+      take: safeLimit,
+
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      select: {
+        id: true,
+        vacancyId: true,
+        agentKey: true,
+        provider: true,
+        model: true,
+        promptVersion: true,
+        status: true,
+        recommendation: true,
+        score: true,
+        summary: true,
+        reasons: true,
+        risks: true,
+        missingSkills: true,
+        inputTokens: true,
+        outputTokens: true,
+        totalTokens: true,
+        durationMs: true,
+        error: true,
+        startedAt: true,
+        completedAt: true,
+        createdAt: true,
+
+        vacancy: {
+          select: {
+            id: true,
+            title: true,
+            company: true,
+            url: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  return {
+    items: analyses,
+
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.ceil(total / safeLimit),
+    },
+  };
+}
+
+export async function getAnalysisById(id: string) {
+  return prisma.aiAnalysisRun.findUnique({
+    where: { id },
+
+    include: {
+      vacancy: {
+        select: {
+          id: true,
+          sourceId: true,
+          url: true,
+          title: true,
+          company: true,
+          salary: true,
+          area: true,
+          workFormat: true,
+          publishedAt: true,
+          description: true,
+        },
+      },
+
+      profileVersion: {
+        select: {
+          id: true,
+          version: true,
+          label: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+}
