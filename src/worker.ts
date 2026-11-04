@@ -1,8 +1,12 @@
-import { collectHHVacancies } from "./jobs/collector.js";
+import { searchHHVacancies } from "./jobs/search-collector.js";
+import { collectVacancyDetails } from "./jobs/details-collector.js";
 import { createBoss } from "./queue/boss.js";
+
 import {
   COLLECT_VACANCIES_QUEUE,
+  FETCH_VACANCY_DETAILS_QUEUE,
   type CollectVacanciesJobData,
+  type FetchVacancyDetailsJobData,
 } from "./queue/tasks.js";
 
 async function main() {
@@ -11,15 +15,55 @@ async function main() {
   await boss.start();
 
   await boss.createQueue(COLLECT_VACANCIES_QUEUE);
+  await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
 
+  // Очередь 1: поиск вакансий.
   await boss.work<CollectVacanciesJobData>(
     COLLECT_VACANCIES_QUEUE,
     async ([job]) => {
-      console.log(`[Worker] Начинаем сбор. Job ID: ${job.id}`);
+      console.log(`[Worker] Поиск. Job ID: ${job.id}`);
 
-      const result = await collectHHVacancies(job.data);
+      const result = await searchHHVacancies({
+        queries: job.data.queries,
+        perQuery: job.data.perQuery,
+      });
 
-      console.log("[Worker] Сбор завершён:");
+      console.log("[Worker] Поиск завершён:");
+      console.log(JSON.stringify(result, null, 2));
+
+      // После поиска ставим отдельную задачу загрузки описаний.
+      const detailsJobId = await boss.send(
+        FETCH_VACANCY_DETAILS_QUEUE,
+        {
+          runId: result.runId,
+          detailsLimit: job.data.detailsLimit,
+        },
+        {
+          retryLimit: 2,
+          retryDelay: 60,
+          retryBackoff: true,
+        },
+      );
+
+      if (!detailsJobId) {
+        throw new Error("Не удалось поставить загрузку описаний в очередь");
+      }
+
+      console.log(
+        `[Worker] Задача загрузки описаний поставлена: ${detailsJobId}`,
+      );
+    },
+  );
+
+  // Очередь 2: загрузка полных описаний.
+  await boss.work<FetchVacancyDetailsJobData>(
+    FETCH_VACANCY_DETAILS_QUEUE,
+    async ([job]) => {
+      console.log(`[Worker] Загрузка описаний. Job ID: ${job.id}`);
+
+      const result = await collectVacancyDetails(job.data);
+
+      console.log("[Worker] Загрузка описаний завершена:");
       console.log(JSON.stringify(result, null, 2));
     },
   );
