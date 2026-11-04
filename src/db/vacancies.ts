@@ -342,3 +342,32 @@ export async function getVacanciesForAnalysis(
     take: limit,
   });
 }
+
+export async function getVacancyById(id: string) {
+  const vacancy = await prisma.vacancy.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      sourceId: true,
+      url: true,
+      title: true,
+      company: true,
+      salary: true,
+      workFormat: true,
+      description: true,
+    },
+  });
+
+  if (!vacancy) {
+    throw new Error(`Vacancy not found: ${id}`);
+  }
+
+  if (vacancy.description === null) {
+    throw new Error(`Vacancy has no description: ${id}`);
+  }
+
+  return {
+    ...vacancy,
+    description: vacancy.description,
+  };
+}

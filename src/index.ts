@@ -15,6 +15,7 @@ import {
     getVacanciesForAnalysis,
 } from "./db/vacancies.js";
 import { getCandidateProfile } from "./db/profile.js";
+import { analyzeVacancy } from "./ai/agents/job-fit/job-fit.service.js";
 
 serveStdio(() => {
     const server = new McpServer({
@@ -226,12 +227,17 @@ serveStdio(() => {
         },
     );
 
+
     server.registerTool(
         "save_vacancy_analysis",
         {
-            description: "Save AI analysis of a vacancy to PostreSQL",
+            description: "Save AI vacancy analysis to PostgreSQL",
             inputSchema: z.object({
                 vacancyId: z.string().min(1),
+                agentKey: z.string().min(1).default("job-fit"),
+                provider: z.string().min(1),
+                model: z.string().min(1),
+                promptVersion: z.string().min(1).default("v1"),
                 score: z.number().int().min(0).max(100),
                 recommendation: z.enum(["apply", "consider", "skip"]),
                 reasons: z.array(z.string()),
@@ -241,43 +247,78 @@ serveStdio(() => {
             }),
         },
         async (args) => {
-            const result = saveVacancyAnalysis({
-                vacancyId: args.vacancyId,
-                score: args.score,
-                recommendation: args.recommendation,
-                reasons: args.reasons,
-                risks: args.risks,
-                missingSkills: args.missingSkills,
-                summary: args.summary,
-            });
+            try {
+                const result = await saveVacancyAnalysis(args);
 
-            return {
-                content: [
-                    {
+                return {
+                    content: [{
                         type: "text",
                         text: JSON.stringify(result, null, 2),
-                    },
-                ],
-            };
+                    }],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [{
+                        type: "text",
+                        text: error instanceof Error
+                            ? error.message
+                            : "Analysis save error",
+                    }],
+                };
+            }
         },
     );
+
+
+    server.registerTool(
+        "analyze_vacancy",
+        {
+            description:
+                "Analyze a vacancy against the candidate profile using an AI agent and save the result to PostgreSQL.",
+            inputSchema: z.object({
+                vacancyId: z.string().min(1),
+            }),
+        },
+        async ({ vacancyId }) => {
+            try {
+                const result = await analyzeVacancy(vacancyId);
+
+                return {
+                    content: [{
+                        type: "text",
+                        text: JSON.stringify(result, null, 2),
+                    }],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [{
+                        type: "text",
+                        text: error instanceof Error
+                            ? error.message
+                            : "Vacancy analysis error",
+                    }],
+                };
+            }
+        },
+    );
+
 
     server.registerTool(
         "get_analysis_stats",
         {
-            description: "Get statistics about analyzed vacancies",
+            description: "Get statistics about AI vacancy analyses",
             inputSchema: z.object({}),
         },
         async () => {
-            const stats = getVacancyAnalysisStats();
+            const stats = await getVacancyAnalysisStats();
 
             return {
-                content: [
-                    {
-                        type: "text",
-                        text: JSON.stringify(stats, null, 2),
-                    },
-                ],
+                content: [{
+                    type: "text",
+                    text: JSON.stringify(stats, null, 2),
+                }],
             };
         },
     );
@@ -308,7 +349,7 @@ serveStdio(() => {
         "get_candidate_profile",
         {
             description:
-                "Get the current candidate professional profile, skills, experience and career preferences from SQLite",
+                "Get the current candidate professional profile, skills, experience and career preferences from PostgreSQL",
             inputSchema: z.object({}),
         },
         async () => {

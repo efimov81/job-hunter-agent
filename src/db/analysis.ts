@@ -1,92 +1,214 @@
 
-import db from "./database.js";
+import { Prisma } from "../generated/prisma/client.js";
+import { prisma } from "./prisma.js";
 
-export interface VacancyAnalysis {
+export type VacancyAnalysis = {
   vacancyId: string;
+  agentKey: string;
+  provider: string;
+  model: string;
+  promptVersion: string;
   score: number;
   recommendation: "apply" | "consider" | "skip";
   reasons: string[];
   risks: string[];
   missingSkills: string[];
   summary: string;
-}
+};
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS vacancy_analyses (
-    vacancy_id TEXT PRIMARY KEY,
-    score INTEGER NOT NULL,
-    recommendation TEXT NOT NULL,
-    reasons TEXT NOT NULL DEFAULT '[]',
-    risks TEXT NOT NULL DEFAULT '[]',
-    missing_skills TEXT NOT NULL DEFAULT '[]',
-    summary TEXT NOT NULL DEFAULT '',
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (vacancy_id) REFERENCES vacancies(id)
-      ON DELETE CASCADE
-  );
-`);
+const recommendationMap = {
+  apply: "APPLY",
+  consider: "CONSIDER",
+  skip: "SKIP",
+} as const;
 
-export function saveVacancyAnalysis(analysis: VacancyAnalysis) {
-  if (!Number.isInteger(analysis.score) ||
-      analysis.score < 0 ||
-      analysis.score > 100) {
+export async function saveVacancyAnalysis(analysis: VacancyAnalysis) {
+  if (
+    !Number.isInteger(analysis.score) ||
+    analysis.score < 0 ||
+    analysis.score > 100
+  ) {
     throw new Error("Score must be an integer from 0 to 100");
   }
 
-  if (!["apply", "consider", "skip"].includes(analysis.recommendation)) {
-    throw new Error("Invalid recommendation");
-  }
-
-  const vacancy = db.prepare(
-    "SELECT id FROM vacancies WHERE id = ?",
-  ).get(analysis.vacancyId);
-
-  if (!vacancy) {
-    throw new Error(`Vacancy ${analysis.vacancyId} not found`);
-  }
-
-  db.prepare(`
-    INSERT INTO vacancy_analyses (
-      vacancy_id, score, recommendation,
-      reasons, risks, missing_skills, summary
-    )
-    VALUES (
-      @vacancyId, @score, @recommendation,
-      @reasons, @risks, @missingSkills, @summary
-    )
-    ON CONFLICT(vacancy_id) DO UPDATE SET
-      score = excluded.score,
-      recommendation = excluded.recommendation,
-      reasons = excluded.reasons,
-      risks = excluded.risks,
-      missing_skills = excluded.missing_skills,
-      summary = excluded.summary,
-      updated_at = CURRENT_TIMESTAMP
-  `).run({
-    ...analysis,
-    reasons: JSON.stringify(analysis.reasons),
-    risks: JSON.stringify(analysis.risks),
-    missingSkills: JSON.stringify(analysis.missingSkills),
+  const profileVersion = await prisma.candidateProfileVersion.findFirst({
+    orderBy: { version: "desc" },
   });
 
-  db.prepare(`
-    UPDATE vacancies
-    SET analyzed_at = CURRENT_TIMESTAMP,
-        updated_at = CURRENT_TIMESTAMP
-    WHERE id = ?
-  `).run(analysis.vacancyId);
+  const now = new Date();
 
-  return { success: true, vacancyId: analysis.vacancyId };
+  const result = await prisma.aiAnalysisRun.create({
+    data: {
+      vacancyId: analysis.vacancyId,
+      profileVersionId: profileVersion?.id ?? null,
+
+      agentKey: analysis.agentKey,
+      provider: analysis.provider,
+      model: analysis.model,
+      promptVersion: analysis.promptVersion,
+
+      status: "COMPLETED",
+      recommendation: recommendationMap[analysis.recommendation],
+      score: analysis.score,
+      summary: analysis.summary,
+
+      reasons: analysis.reasons as Prisma.InputJsonValue,
+      risks: analysis.risks as Prisma.InputJsonValue,
+      missingSkills: analysis.missingSkills as Prisma.InputJsonValue,
+
+      rawOutput: {
+        score: analysis.score,
+        recommendation: analysis.recommendation,
+        reasons: analysis.reasons,
+        risks: analysis.risks,
+        missingSkills: analysis.missingSkills,
+        summary: analysis.summary,
+      } as Prisma.InputJsonValue,
+
+      startedAt: now,
+      completedAt: now,
+    },
+  });
+
+  return {
+    success: true,
+    analysisId: result.id,
+    vacancyId: result.vacancyId,
+    profileVersion: profileVersion?.version ?? null,
+  };
 }
 
-export function getVacancyAnalysisStats() {
-  return db.prepare(`
-    SELECT
-      recommendation,
-      COUNT(*) AS count,
-      ROUND(AVG(score), 1) AS average_score
-    FROM vacancy_analyses
-    GROUP BY recommendation
-  `).all();
+export async function getVacancyAnalysisStats() {
+  const stats = await prisma.aiAnalysisRun.groupBy({
+    by: ["recommendation"],
+    where: {
+      recommendation: { not: null },
+    },
+    _count: {
+      _all: true,
+    },
+    _avg: {
+      score: true,
+    },
+  });
+
+  return stats.map((item) => ({
+    recommendation: item.recommendation,
+    count: item._count._all,
+    averageScore: item._avg.score
+      ? Number(item._avg.score.toFixed(1))
+      : null,
+  }));
+}
+
+export async function createVacancyAnalysisRun(params: {
+  vacancyId: string;
+  agentKey: string;
+  provider: string;
+  model: string;
+  promptVersion: string;
+}) {
+  const profileVersion = await prisma.candidateProfileVersion.findFirst({
+    orderBy: { version: "desc" },
+  });
+
+  const run = await prisma.aiAnalysisRun.create({
+    data: {
+      vacancyId: params.vacancyId,
+      profileVersionId: profileVersion?.id ?? null,
+
+      agentKey: params.agentKey,
+      provider: params.provider,
+      model: params.model,
+      promptVersion: params.promptVersion,
+
+      status: "RUNNING",
+      startedAt: new Date(),
+    },
+  });
+
+  return {
+    id: run.id,
+    profileVersion: profileVersion?.version ?? null,
+  };
+}
+
+export async function completeVacancyAnalysis(params: {
+  runId: string;
+  analysis: VacancyAnalysis;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  durationMs: number;
+}) {
+  const { analysis } = params;
+
+  if (
+    !Number.isInteger(analysis.score) ||
+    analysis.score < 0 ||
+    analysis.score > 100
+  ) {
+    throw new Error("Score must be an integer from 0 to 100");
+  }
+
+  const result = await prisma.aiAnalysisRun.update({
+    where: { id: params.runId },
+    data: {
+      status: "COMPLETED",
+      recommendation: recommendationMap[analysis.recommendation],
+      score: analysis.score,
+      summary: analysis.summary,
+
+      reasons: analysis.reasons as Prisma.InputJsonValue,
+      risks: analysis.risks as Prisma.InputJsonValue,
+      missingSkills: analysis.missingSkills as Prisma.InputJsonValue,
+
+      rawOutput: {
+        score: analysis.score,
+        recommendation: analysis.recommendation,
+        summary: analysis.summary,
+        reasons: analysis.reasons,
+        risks: analysis.risks,
+        missingSkills: analysis.missingSkills,
+      } as Prisma.InputJsonValue,
+
+      inputTokens: params.inputTokens,
+      outputTokens: params.outputTokens,
+      totalTokens: params.totalTokens,
+      durationMs: params.durationMs,
+
+      completedAt: new Date(),
+    },
+  });
+
+  return {
+    success: true,
+    analysisId: result.id,
+    vacancyId: result.vacancyId,
+  };
+}
+
+export async function failVacancyAnalysis(
+  runId: string,
+  error: unknown,
+) {
+  const message =
+    error instanceof Error
+      ? error.message
+      : String(error);
+
+  const result = await prisma.aiAnalysisRun.update({
+    where: { id: runId },
+    data: {
+      status: "FAILED",
+      error: message,
+      completedAt: new Date(),
+    },
+  });
+
+  return {
+    success: false,
+    analysisId: result.id,
+    error: message,
+  };
 }
