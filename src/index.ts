@@ -312,7 +312,7 @@ serveStdio(() => {
             inputSchema: z.object({}),
         },
         async () => {
-            const profile = getCandidateProfile();
+            const profile = await getCandidateProfile();
 
             return {
                 content: [

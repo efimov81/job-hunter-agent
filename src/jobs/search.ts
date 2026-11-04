@@ -1,3 +1,4 @@
+
 import { chromium } from "playwright";
 
 interface SearchOptions {
@@ -5,6 +6,29 @@ interface SearchOptions {
   // area?: string;
   page?: number;
   perPage?: number;
+}
+
+interface VacancySearchItem {
+  title: string | null;
+  url: string | null;
+  company: string | null;
+  salary: string | null;
+  area: string | null;
+  publishedAt: string | null;
+  requirement: string | null;
+  responsibility: string | null;
+  workFormat: string;
+  cardText: string;
+}
+
+type ValidVacancySearchItem = VacancySearchItem & {
+  title: string;
+  url: string;
+};
+
+interface BatchVacancy extends VacancySearchItem {
+  id: string;
+  matchedQueries: string[];
 }
 
 export async function searchHHVacancies({
@@ -19,10 +43,6 @@ export async function searchHHVacancies({
     items_on_page: String(Math.min(Math.max(perPage, 1), 100)),
     schedule: "remote",
   });
-
-  // if (area) {
-  //   params.set("area", area);
-  // }
 
   const url = `https://hh.ru/search/vacancy?${params}`;
 
@@ -51,53 +71,55 @@ export async function searchHHVacancies({
       );
     }
 
-    await browserPage.locator(
-      '[data-qa="vacancy-serp__vacancy"]',
-    ).first().waitFor({ timeout: 15000 });
+    await browserPage
+      .locator('[data-qa="vacancy-serp__vacancy"]')
+      .first()
+      .waitFor({ timeout: 15000 });
 
-    const vacancies = await browserPage.evaluate(`
-  (() => {
-    const cards = document.querySelectorAll(
-      '[data-qa="vacancy-serp__vacancy"]'
-    );
-
-    return Array.from(cards).map((card) => {
-      const getText = (selector) =>
-        card.querySelector(selector)?.textContent?.trim() ?? null;
-
-      const titleLink = card.querySelector(
-        '[data-qa="serp-item__title"]'
+    const vacancies = await browserPage.evaluate((): VacancySearchItem[] => {
+      const cards = document.querySelectorAll<HTMLElement>(
+        '[data-qa="vacancy-serp__vacancy"]',
       );
 
-      const href = titleLink?.getAttribute('href');
+      return Array.from(cards).map((card) => {
+        const getText = (selector: string): string | null =>
+          card.querySelector(selector)?.textContent?.trim() ?? null;
 
-      const cardText = card.innerText;
+        const titleLink = card.querySelector(
+          '[data-qa="serp-item__title"]',
+        );
 
-      let workFormat = "не указан";
+        const href = titleLink?.getAttribute("href");
+        const cardText = card.innerText;
 
-      if (/можно удал[её]нно|удал[её]нная работа/i.test(cardText)) {
-        workFormat = "remote";
-      } else if (/гибрид/i.test(cardText)) {
-        workFormat = "hybrid";
-      } else if (/на месте работодателя|офис/i.test(cardText)) {
-        workFormat = "office";
-      }
-        
-      return {
-        title: titleLink?.textContent?.trim() ?? null,
-        url: href ? new URL(href, 'https://hh.ru').toString() : null,
-        company: getText('[data-qa="vacancy-serp__vacancy-employer"]'),
-        salary: getText('[data-qa="vacancy-serp__vacancy-compensation"]'),
-        area: getText('[data-qa="vacancy-serp__vacancy-address"]'),
-        publishedAt: getText('[data-qa="vacancy-serp__vacancy-pubdate"]'),
-        requirement: getText('[data-qa="vacancy-serp__vacancy_snippet_requirement"]'),
-        responsibility: getText('[data-qa="vacancy-serp__vacancy_snippet_responsibility"]'),
-        workFormat: workFormat,
-        cardText: card.innerText
-      };
+        let workFormat = "не указан";
+
+        if (/можно удал[её]нно|удал[её]нная работа/i.test(cardText)) {
+          workFormat = "remote";
+        } else if (/гибрид/i.test(cardText)) {
+          workFormat = "hybrid";
+        } else if (/на месте работодателя|офис/i.test(cardText)) {
+          workFormat = "office";
+        }
+
+        return {
+          title: titleLink?.textContent?.trim() ?? null,
+          url: href ? new URL(href, "https://hh.ru").toString() : null,
+          company: getText('[data-qa="vacancy-serp__vacancy-employer"]'),
+          salary: getText('[data-qa="vacancy-serp__vacancy-compensation"]'),
+          area: getText('[data-qa="vacancy-serp__vacancy-address"]'),
+          publishedAt: getText('[data-qa="vacancy-serp__vacancy-pubdate"]'),
+          requirement: getText(
+            '[data-qa="vacancy-serp__vacancy_snippet_requirement"]',
+          ),
+          responsibility: getText(
+            '[data-qa="vacancy-serp__vacancy_snippet_responsibility"]',
+          ),
+          workFormat,
+          cardText,
+        };
+      });
     });
-  })()
-`);
 
     const totalText = await browserPage
       .locator('[data-qa="vacancies-search-header"]')
@@ -111,16 +133,15 @@ export async function searchHHVacancies({
       page,
       foundText: totalText?.trim() ?? null,
       count: vacancies.length,
-      items: vacancies.filter((item) => item.url && item.title),
+      items: vacancies.filter(
+        (item): item is ValidVacancySearchItem =>
+          Boolean(item.url && item.title),
+      ),
     };
   } finally {
     await browser.close();
   }
 }
-
-type Vacancy = Awaited<
-  ReturnType<typeof searchHHVacancies>
->["items"][number];
 
 export async function searchHHVacanciesBatch({
   queries,
@@ -133,13 +154,7 @@ export async function searchHHVacanciesBatch({
     ...new Set(queries.map((q) => q.trim()).filter(Boolean)),
   ];
 
-  const vacancies = new Map<
-    string,
-    Vacancy & {
-      id: string;
-      matchedQueries: string[];
-    }
-  >();
+  const vacancies = new Map<string, BatchVacancy>();
 
   const searches = [];
 
@@ -159,7 +174,9 @@ export async function searchHHVacanciesBatch({
       for (const item of result.items) {
         const match = item.url?.match(/\/vacancy\/(\d+)/);
 
-        if (!match) continue;
+        if (!match) {
+          continue;
+        }
 
         const id = match[1];
         const existing = vacancies.get(id);

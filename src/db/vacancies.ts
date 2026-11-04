@@ -15,6 +15,7 @@ export interface VacancyCard {
   matchedQueries: string[];
 }
 
+
 export function saveVacancyCard(vacancy: VacancyCard) {
   const existing = db.prepare(
     "SELECT matched_queries FROM vacancies WHERE id = ?",

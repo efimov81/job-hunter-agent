@@ -28,10 +28,12 @@ export async function collectHHVacancies({
 
   // 2. Сохраняем все найденные карточки.
   for (const vacancy of searchResult.items) {
-    if (!vacancy.url) continue;
-    
+    if (!vacancy.url || !vacancy.title) continue;
+
     saveVacancyCard({
       ...vacancy,
+      url: vacancy.url,
+      title: vacancy.title,
       workFormat: vacancy.workFormat ?? null,
       cardText: vacancy.cardText ?? null,
     });
