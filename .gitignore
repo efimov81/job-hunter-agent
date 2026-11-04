@@ -3,3 +3,4 @@ dist/
 .env
 secrets/
 data/
+/generated/prisma
