@@ -26,6 +26,7 @@ async function main() {
       const result = await searchHHVacancies({
         queries: job.data.queries,
         perQuery: job.data.perQuery,
+        scenarioId: job.data.scenarioId,
       });
 
       console.log("[Worker] Поиск завершён:");
@@ -37,6 +38,7 @@ async function main() {
           FETCH_VACANCY_DETAILS_QUEUE,
           {
             detailsLimit: job.data.detailsLimit,
+            runId: result.runId,
           },
           {
             retryLimit: 2,

@@ -5,10 +5,12 @@ export interface CollectVacanciesJobData {
   queries: string[];
   perQuery: number;
   detailsLimit: number;
+  scenarioId?: string;
 }
 
 export interface FetchVacancyDetailsJobData {
   detailsLimit: number;
+  runId?: string;
 }
 
 export const defaultCollectionOptions: CollectVacanciesJobData = {

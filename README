@@ -8,6 +8,9 @@ npm run worker
 npm run scheduler
 ```
 
+Запуск сценария
+curl -X POST http://localhost:3000/api/search-scenarios/cmw2e6rj1000041v9u09x9tpp/run
+
 
 # Контекст проекта Job Hunter Agent
 

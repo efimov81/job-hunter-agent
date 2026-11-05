@@ -6,15 +6,18 @@ import { prisma } from "../db/prisma.js";
 interface SearchOptions {
   queries: string[];
   perQuery?: number;
+  scenarioId?: string;
 }
 
 export async function searchHHVacancies({
   queries,
   perQuery = 10,
+  scenarioId,
 }: SearchOptions) {
   const run = await prisma.collectionRun.create({
     data: {
       status: "RUNNING",
+      scenarioId: scenarioId ?? undefined,
       querySnapshot: {
         queries,
         perQuery,

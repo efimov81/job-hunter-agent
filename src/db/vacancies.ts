@@ -247,12 +247,24 @@ export async function markVacancyFetchFailed(
 /**
  * Получает вакансии, описание которых ещё нужно загрузить.
  */
-export async function getPendingVacancies(limit = 20) {
+export async function getPendingVacancies(
+  limit = 20,
+  runId?: string,
+) {
   return prisma.vacancy.findMany({
     where: {
       collectionStatus: {
         in: ["DISCOVERED", "FETCH_FAILED"],
       },
+      ...(runId
+        ? {
+          collectionResults: {
+            some: {
+              collectionRunId: runId,
+            },
+          },
+        }
+        : {}),
     },
     select: {
       id: true,

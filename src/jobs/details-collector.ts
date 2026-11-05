@@ -8,14 +8,18 @@ import {
   getVacancyStats,
 } from "../db/vacancies.js";
 
+import { prisma } from "../db/prisma.js";
+
 interface DetailsCollectorOptions {
   detailsLimit?: number;
+  runId?: string;
 }
 
 export async function collectVacancyDetails({
   detailsLimit = 10,
+  runId,
 }: DetailsCollectorOptions = {}) {
-  const pending = await getPendingVacancies(detailsLimit);
+  const pending = await getPendingVacancies(detailsLimit, runId);
 
   let collected = 0;
   let failed = 0;
@@ -50,7 +54,19 @@ export async function collectVacancyDetails({
     await new Promise((resolve) => setTimeout(resolve, 1200));
   }
 
+  // Сохраняем результаты обработки для конкретного запуска.
+  if (runId) {
+    await prisma.collectionRun.update({
+      where: { id: runId },
+      data: {
+        collectedCount: collected,
+        failedCount: failed,
+      },
+    });
+  }
+
   return {
+    runId,
     attempted: pending.length,
     collected,
     failed,
