@@ -1,5 +1,7 @@
+
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+
 import { VacanciesService } from './generated/services/vacancies.service';
 
 export type VacanciesResponse =
@@ -9,6 +11,16 @@ export type VacanciesResponse =
 
 export type Vacancy = VacanciesResponse['items'][number];
 
+export type VacancyDetails =
+  ReturnType<VacanciesService['apiVacanciesIdGet']> extends Observable<infer T>
+    ? T
+    : never;
+
+export type VacancyAnalysisResponse =
+  ReturnType<VacanciesService['apiVacanciesIdAnalyzePost']> extends Observable<infer T>
+    ? T
+    : never;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -17,5 +29,13 @@ export class VacanciesApiService {
 
   getVacancies(page = 1, limit = 20) {
     return this.api.apiVacanciesGet({ page, limit });
+  }
+
+  getVacancy(id: string) {
+    return this.api.apiVacanciesIdGet({ id });
+  }
+
+  analyzeVacancy(id: string) {
+    return this.api.apiVacanciesIdAnalyzePost({ id });
   }
 }

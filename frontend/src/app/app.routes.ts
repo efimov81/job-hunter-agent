@@ -12,6 +12,12 @@ export const routes: Routes = [
       import('./pages/vacancies/vacancies').then(m => m.Vacancies),
   },
   {
+    path: 'vacancies/:id',
+    loadComponent: () =>
+      import('./pages/vacancy-details/vacancy-details')
+        .then(m => m.VacancyDetails),
+  },
+  {
     path: 'analyses',
     loadComponent: () =>
       import('./pages/ai-analyses/ai-analyses').then(m => m.AiAnalyses),

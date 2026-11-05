@@ -46,11 +46,11 @@ export class GroqProvider implements LlmProvider {
     if (!response.ok) {
       const message =
         typeof data === "object" &&
-        data !== null &&
-        "error" in data &&
-        typeof data.error === "object" &&
-        data.error !== null &&
-        "message" in data.error
+          data !== null &&
+          "error" in data &&
+          typeof data.error === "object" &&
+          data.error !== null &&
+          "message" in data.error
           ? String(data.error.message)
           : `Groq API error: HTTP ${response.status}`;
 
@@ -77,8 +77,8 @@ export class GroqProvider implements LlmProvider {
 
     const usage =
       "usage" in data &&
-      typeof data.usage === "object" &&
-      data.usage !== null
+        typeof data.usage === "object" &&
+        data.usage !== null
         ? data.usage
         : null;
 
