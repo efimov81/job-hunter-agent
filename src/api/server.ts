@@ -1,6 +1,8 @@
 
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
 
 import { createBoss } from "../queue/boss.js";
 import {
@@ -39,6 +41,27 @@ async function start() {
         "http://localhost:4200",
         "http://127.0.0.1:4200",
       ],
+    });
+
+    await app.register(swagger, {
+      openapi: {
+        openapi: "3.0.3",
+        info: {
+          title: "Job Hunter Agent API",
+          description: "API for vacancy collection, AI analysis and job application tracking",
+          version: "1.0.0",
+        },
+        servers: [
+          {
+            url: "http://localhost:3000",
+            description: "Local development",
+          },
+        ],
+      },
+    });
+
+    await app.register(swaggerUi, {
+      routePrefix: "/documentation",
     });
 
     await app.register(vacanciesRoutes);

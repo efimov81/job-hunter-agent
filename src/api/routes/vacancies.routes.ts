@@ -1,7 +1,8 @@
+
 import type { FastifyInstance } from "fastify";
 import {
   getVacancies,
-  getVacancyDetails
+  getVacancyDetails,
 } from "../../db/vacancies.js";
 import { analyzeVacancy } from "../../ai/agents/job-fit/job-fit.service.js";
 
@@ -10,9 +11,102 @@ interface VacanciesQuery {
   limit?: string;
 }
 
+const errorSchema = {
+  type: "object",
+  properties: {
+    error: { type: "string" },
+    message: { type: "string" },
+  },
+  required: ["error"],
+} as const;
+
+const vacancyListItemSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    title: { type: "string" },
+    company: { type: ["string", "null"] },
+    url: { type: "string" },
+    area: { type: ["string", "null"] },
+    publishedAt: { type: ["string", "null"], format: "date-time" },
+    collectionStatus: { type: "string" },
+  },
+} as const;
+
+const paginationSchema = {
+  type: "object",
+  properties: {
+    page: { type: "integer" },
+    limit: { type: "integer" },
+    total: { type: "integer" },
+    totalPages: { type: "integer" },
+  },
+  required: ["page", "limit", "total", "totalPages"],
+} as const;
+
+const vacanciesResponseSchema = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: vacancyListItemSchema,
+    },
+    pagination: paginationSchema,
+  },
+  required: ["items", "pagination"],
+} as const;
+
+const vacancyParamsSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+  },
+  required: ["id"],
+} as const;
+
+const vacancyDetailsSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    title: { type: "string" },
+    company: { type: ["string", "null"] },
+    url: { type: "string" },
+    area: { type: ["string", "null"] },
+    publishedAt: { type: ["string", "null"], format: "date-time" },
+    description: { type: ["string", "null"] },
+    collectionStatus: { type: "string" },
+  },
+} as const;
+
+const analysisResponseSchema = {
+  type: "object",
+  properties: {
+    success: { type: "boolean" },
+    analysis: { type: "object", additionalProperties: true },
+  },
+  required: ["success", "analysis"],
+} as const;
+
 export async function vacanciesRoutes(app: FastifyInstance) {
   app.get<{ Querystring: VacanciesQuery }>(
     "/api/vacancies",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Get vacancies",
+        querystring: {
+          type: "object",
+          properties: {
+            page: { type: "string", pattern: "^[1-9]\\d*$" },
+            limit: { type: "string", pattern: "^[1-9]\\d*$" },
+          },
+        },
+        response: {
+          200: vacanciesResponseSchema,
+          400: errorSchema,
+        },
+      },
+    },
     async (request, reply) => {
       const page = Number(request.query.page ?? 1);
       const limit = Number(request.query.limit ?? 20);
@@ -35,6 +129,17 @@ export async function vacanciesRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>(
     "/api/vacancies/:id",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Get vacancy details",
+        params: vacancyParamsSchema,
+        response: {
+          200: vacancyDetailsSchema,
+          404: errorSchema,
+        },
+      },
+    },
     async (request, reply) => {
       const vacancy = await getVacancyDetails(request.params.id);
 
@@ -50,6 +155,17 @@ export async function vacanciesRoutes(app: FastifyInstance) {
 
   app.post<{ Params: { id: string } }>(
     "/api/vacancies/:id/analyze",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Analyze vacancy with AI",
+        params: vacancyParamsSchema,
+        response: {
+          200: analysisResponseSchema,
+          500: errorSchema,
+        },
+      },
+    },
     async (request, reply) => {
       try {
         const result = await analyzeVacancy(request.params.id);

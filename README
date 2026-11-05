@@ -12,6 +12,14 @@ npm run scheduler
 curl -X POST http://localhost:3000/api/search-scenarios/cmw2e6rj1000041v9u09x9tpp/run
 
 
+Swagger
+curl -f http://localhost:3000/documentation/json -o openapi.json
+
+Validate
+npx @redocly/cli@latest lint openapi.json --extends=spec
+
+
+
 # Контекст проекта Job Hunter Agent
 
 Я разрабатываю учебный проект Job Hunter Agent. Цель — получить практический опыт в AI Engineering, интеграции LLM, работе с агентами и автоматизации реальной задачи поиска работы.

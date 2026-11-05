@@ -13,6 +13,92 @@ import {
   COLLECT_VACANCIES_QUEUE,
 } from "../../queue/tasks.js";
 
+
+const scenarioSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    name: { type: "string" },
+    description: { type: ["string", "null"] },
+    queries: {
+      type: "array",
+      items: { type: "string" },
+    },
+    perQuery: { type: "integer" },
+    isActive: { type: "boolean" },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
+  },
+  required: [
+    "id",
+    "name",
+    "queries",
+    "perQuery",
+    "isActive",
+    "createdAt",
+    "updatedAt",
+  ],
+};
+
+const errorSchema = {
+  type: "object",
+  properties: {
+    error: { type: "string" },
+  },
+  required: ["error"],
+};
+
+const scenarioParamsSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+  },
+  required: ["id"],
+};
+
+const createScenarioSchema = {
+  type: "object",
+  properties: {
+    name: { type: "string", minLength: 1 },
+    description: { type: ["string", "null"] },
+    queries: {
+      type: "array",
+      minItems: 1,
+      items: { type: "string", minLength: 1 },
+    },
+    perQuery: {
+      type: "integer",
+      minimum: 1,
+      maximum: 100,
+      default: 10,
+    },
+    isActive: { type: "boolean", default: true },
+  },
+  required: ["name", "queries"],
+  additionalProperties: false,
+};
+
+const updateScenarioSchema = {
+  type: "object",
+  properties: {
+    name: { type: "string", minLength: 1 },
+    description: { type: ["string", "null"] },
+    queries: {
+      type: "array",
+      minItems: 1,
+      items: { type: "string", minLength: 1 },
+    },
+    perQuery: {
+      type: "integer",
+      minimum: 1,
+      maximum: 100,
+    },
+    isActive: { type: "boolean" },
+  },
+  additionalProperties: false,
+};
+
+
 interface CreateScenarioBody {
   name: string;
   description?: string | null;
@@ -33,13 +119,37 @@ export const searchScenariosRoutes: FastifyPluginAsync<{
   boss: PgBoss;
 }> = async (app, { boss }) => {
   // Список сценариев
-  app.get("/api/search-scenarios", async () => {
-    return getSearchScenarios();
-  });
+  app.get("/api/search-scenarios",
+    {
+      schema: {
+        tags: ["Search Scenarios"],
+        summary: "Get all search scenarios",
+        response: {
+          200: {
+            type: "array",
+            items: scenarioSchema,
+          },
+        },
+      },
+    },
+    async () => {
+      return getSearchScenarios();
+    });
 
   // Получение сценария
   app.get<{ Params: { id: string } }>(
     "/api/search-scenarios/:id",
+    {
+      schema: {
+        tags: ["Search Scenarios"],
+        summary: "Get search scenario by ID",
+        params: scenarioParamsSchema,
+        response: {
+          200: scenarioSchema,
+          404: errorSchema,
+        },
+      },
+    },
     async (request, reply) => {
       const scenario = await getSearchScenarioById(request.params.id);
 
@@ -56,6 +166,17 @@ export const searchScenariosRoutes: FastifyPluginAsync<{
   // Создание сценария
   app.post<{ Body: CreateScenarioBody }>(
     "/api/search-scenarios",
+    {
+      schema: {
+        tags: ["Search Scenarios"],
+        summary: "Create search scenario",
+        body: createScenarioSchema,
+        response: {
+          201: scenarioSchema,
+          400: errorSchema,
+        },
+      },
+    },
     async (request, reply) => {
       const { name, description, queries, perQuery, isActive } = request.body;
 
@@ -104,6 +225,19 @@ export const searchScenariosRoutes: FastifyPluginAsync<{
     Body: UpdateScenarioBody;
   }>(
     "/api/search-scenarios/:id",
+    {
+      schema: {
+        tags: ["Search Scenarios"],
+        summary: "Update search scenario",
+        params: scenarioParamsSchema,
+        body: updateScenarioSchema,
+        response: {
+          200: scenarioSchema,
+          400: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
     async (request, reply) => {
       const { name, description, queries, perQuery, isActive } = request.body;
 
@@ -160,6 +294,29 @@ export const searchScenariosRoutes: FastifyPluginAsync<{
   // Запуск сценария через pg-boss
   app.post<{ Params: { id: string } }>(
     "/api/search-scenarios/:id/run",
+    {
+      schema: {
+        tags: ["Search Scenarios"],
+        summary: "Start search scenario",
+        description: "Enqueues a vacancy collection job in pg-boss.",
+        params: scenarioParamsSchema,
+        response: {
+          202: {
+            type: "object",
+            properties: {
+              success: { type: "boolean" },
+              message: { type: "string" },
+              jobId: { type: "string" },
+              scenarioId: { type: "string" },
+            },
+            required: ["success", "message", "jobId", "scenarioId"],
+          },
+          400: errorSchema,
+          404: errorSchema,
+          503: errorSchema,
+        },
+      },
+    },
     async (request, reply) => {
       const scenario = await getSearchScenarioById(request.params.id);
 
