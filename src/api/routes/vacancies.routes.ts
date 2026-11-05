@@ -97,8 +97,15 @@ export async function vacanciesRoutes(app: FastifyInstance) {
         querystring: {
           type: "object",
           properties: {
-            page: { type: "string", pattern: "^[1-9]\\d*$" },
-            limit: { type: "string", pattern: "^[1-9]\\d*$" },
+            page: {
+              type: "integer",
+              minimum: 1,
+            },
+            limit: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+            },
           },
         },
         response: {

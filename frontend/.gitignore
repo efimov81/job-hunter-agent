@@ -6,6 +6,9 @@
 /out-tsc
 /bazel-out
 
+# Generated OpenAPI client
+/src/app/core/api/generated/
+
 # Node
 /node_modules
 npm-debug.log

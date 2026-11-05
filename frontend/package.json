@@ -6,7 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "api:generate": "ng-openapi-gen",
+    "prestart": "npm run api:generate",
+    "prebuild": "npm run api:generate"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

@@ -1,0 +1,46 @@
+<article class="p-5 transition hover:bg-slate-800/30">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+
+    <div class="min-w-0 flex-1">
+      <h3 class="font-medium text-white">
+        {{ vacancy().title || 'Untitled vacancy' }}
+      </h3>
+
+      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-400">
+        @if (vacancy().company) {
+          <span>{{ vacancy().company }}</span>
+        }
+
+        @if (vacancy().area) {
+          <span>·</span>
+          <span>{{ vacancy().area }}</span>
+        }
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+        @if (vacancy().publishedAt) {
+          <span>
+            Published: {{ vacancy().publishedAt | date:'mediumDate' }}
+          </span>
+        }
+
+        @if (vacancy().collectionStatus) {
+          <span class="rounded-md bg-slate-800 px-2 py-1">
+            {{ vacancy().collectionStatus }}
+          </span>
+        }
+      </div>
+    </div>
+
+    @if (vacancy().url) {
+      <a
+        [href]="vacancy().url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="shrink-0 text-sm font-medium text-indigo-400 transition hover:text-indigo-300">
+        Open vacancy ↗
+      </a>
+    }
+
+  </div>
+</article>
