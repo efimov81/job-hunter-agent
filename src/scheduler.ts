@@ -1,7 +1,9 @@
 import { createBoss } from "./queue/boss.js";
 import {
+  ANALYZE_VACANCIES_QUEUE,
   COLLECT_VACANCIES_QUEUE,
   FETCH_VACANCY_DETAILS_QUEUE,
+  defaultAnalysisOptions,
   defaultCollectionOptions,
 } from "./queue/tasks.js";
 
@@ -13,9 +15,10 @@ async function main() {
   try {
     await boss.start();
 
-    // Создаём обе очереди, если их ещё нет.
+    // Создаём очереди, если их ещё нет.
     await boss.createQueue(COLLECT_VACANCIES_QUEUE);
     await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
+    await boss.createQueue(ANALYZE_VACANCIES_QUEUE);
 
     // Ежедневный сбор в 14:00 по Иркутску.
     await boss.schedule(
@@ -64,11 +67,27 @@ async function main() {
       },
     );
 
+    // Проверка необработанных вакансий каждый час.
+    await boss.schedule(
+      ANALYZE_VACANCIES_QUEUE,
+      "0 * * * *",
+      defaultAnalysisOptions,
+      {
+        tz: TIMEZONE,
+        key: "analysis-every-hour",
+        retryLimit: 2,
+        retryDelay: 60,
+        retryBackoff: true,
+        missed: "once",
+      },
+    );
+
     console.log("[Scheduler] Расписание зарегистрировано:");
 
     for (const queue of [
       COLLECT_VACANCIES_QUEUE,
       FETCH_VACANCY_DETAILS_QUEUE,
+      ANALYZE_VACANCIES_QUEUE,
     ]) {
       const schedules = await boss.getSchedules(queue);
 

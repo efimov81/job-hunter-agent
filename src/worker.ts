@@ -1,8 +1,11 @@
 import { searchHHVacancies } from "./jobs/search-collector.js";
 import { collectVacancyDetails } from "./jobs/details-collector.js";
+import { collectVacanciesForAnalysis } from "./jobs/analysis-collector.js";
 import { createBoss } from "./queue/boss.js";
 
 import {
+  ANALYZE_VACANCIES_QUEUE,
+  AnalyzeVacanciesJobData,
   COLLECT_VACANCIES_QUEUE,
   FETCH_VACANCY_DETAILS_QUEUE,
   type CollectVacanciesJobData,
@@ -16,6 +19,7 @@ async function main() {
 
   await boss.createQueue(COLLECT_VACANCIES_QUEUE);
   await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
+  await boss.createQueue(ANALYZE_VACANCIES_QUEUE);
 
   // Очередь 1: поиск вакансий.
   await boss.work<CollectVacanciesJobData>(
@@ -76,7 +80,38 @@ async function main() {
 
       const result = await collectVacancyDetails(job.data);
 
+      const analysisJobId = await boss.send(
+        ANALYZE_VACANCIES_QUEUE,
+        {
+          batchSize: 5,
+        },
+        {
+          retryLimit: 2,
+          retryDelay: 60,
+          retryBackoff: true,
+        },
+      );
+
+      console.log(
+        `[Worker] Задача AI-анализа поставлена: ${analysisJobId}`,
+      );
+
       console.log("[Worker] Загрузка описаний завершена:");
+      console.log(JSON.stringify(result, null, 2));
+    },
+  );
+
+  // Очередь 3: AI-анализ вакансий.
+  await boss.work<AnalyzeVacanciesJobData>(
+    ANALYZE_VACANCIES_QUEUE,
+    async ([job]) => {
+      console.log(`[Worker] AI-анализ. Job ID: ${job.id}`);
+
+      const result = await collectVacanciesForAnalysis(
+        job.data.batchSize,
+      );
+
+      console.log("[Worker] AI-анализ завершён:");
       console.log(JSON.stringify(result, null, 2));
     },
   );
