@@ -307,3 +307,60 @@ export async function getAnalysisById(id: string) {
     },
   });
 }
+
+export async function getVacancyAnalyses(
+  vacancyId: string,
+  page = 1,
+  limit = 10,
+) {
+  const safePage = Math.max(1, Math.floor(page));
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+  const skip = (safePage - 1) * safeLimit;
+
+  const [total, analyses] = await Promise.all([
+    prisma.aiAnalysisRun.count({
+      where: { vacancyId },
+    }),
+
+    prisma.aiAnalysisRun.findMany({
+      where: { vacancyId },
+      skip,
+      take: safeLimit,
+
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      select: {
+        id: true,
+        agentKey: true,
+        provider: true,
+        model: true,
+        promptVersion: true,
+        status: true,
+        recommendation: true,
+        score: true,
+        summary: true,
+        inputTokens: true,
+        outputTokens: true,
+        totalTokens: true,
+        durationMs: true,
+        error: true,
+        startedAt: true,
+        completedAt: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  return {
+    items: analyses,
+
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.ceil(total / safeLimit),
+    },
+  };
+}

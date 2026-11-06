@@ -11,13 +11,18 @@ npm run scheduler
 Запуск сценария
 curl -X POST http://localhost:3000/api/search-scenarios/cmw2e6rj1000041v9u09x9tpp/run
 
-
-Swagger
+-------------------------------------------------------------------
+Swagger contract
+Backend
+npm run api
 curl -f http://localhost:3000/documentation/json -o openapi.json
 
-Validate
-npx @redocly/cli@latest lint openapi.json --extends=spec
+Frontend
+npm run api:generate
 
+Validate consract
+npx @redocly/cli@latest lint openapi.json --extends=spec
+-------------------------------------------------------------------
 
 
 # Контекст проекта Job Hunter Agent

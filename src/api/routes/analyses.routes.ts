@@ -1,6 +1,7 @@
 
 import type { FastifyInstance } from "fastify";
 import { getAnalyses, getAnalysisById } from "../../db/analysis.js";
+import { historyRoutes } from "./history.routes.js";
 
 interface AnalysesQuery {
   page?: string;

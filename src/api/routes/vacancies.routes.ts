@@ -5,6 +5,7 @@ import {
   getVacancyDetails,
 } from "../../db/vacancies.js";
 import { analyzeVacancy } from "../../ai/agents/job-fit/job-fit.service.js";
+import { getVacancyAnalyses } from "../../db/analysis.js";
 
 interface VacanciesQuery {
   page?: string;
@@ -76,13 +77,57 @@ const vacancyDetailsSchema = {
     description: { type: ["string", "null"] },
     collectionStatus: { type: "string" },
   },
+  required: ["id"],
+} as const;
+
+const vacancyAnalysisListItemSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    agentKey: { type: "string" },
+    provider: { type: "string" },
+    model: { type: "string" },
+    promptVersion: { type: "string" },
+    status: { type: "string" },
+    recommendation: { type: ["string", "null"] },
+    score: { type: ["integer", "null"] },
+    summary: { type: ["string", "null"] },
+    inputTokens: { type: ["integer", "null"] },
+    outputTokens: { type: ["integer", "null"] },
+    totalTokens: { type: ["integer", "null"] },
+    durationMs: { type: ["integer", "null"] },
+    error: { type: ["string", "null"] },
+    startedAt: { type: ["string", "null"], format: "date-time" },
+    completedAt: { type: ["string", "null"], format: "date-time" },
+    createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+const vacancyAnalysesResponseSchema = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: vacancyAnalysisListItemSchema,
+    },
+    pagination: paginationSchema,
+  },
+  required: ["items", "pagination"],
 } as const;
 
 const analysisResponseSchema = {
   type: "object",
   properties: {
     success: { type: "boolean" },
-    analysis: { type: "object", additionalProperties: true },
+    analysis: {
+      type: "object",
+      properties: {
+        success: { type: "boolean" },
+        analysisId: { type: "string" },
+        vacancyId: { type: "string" },
+      },
+      required: ["success", "analysisId", "vacancyId"],
+    },
   },
   required: ["success", "analysis"],
 } as const;
@@ -157,6 +202,65 @@ export async function vacanciesRoutes(app: FastifyInstance) {
       }
 
       return vacancy;
+    },
+  );
+
+  app.get<{
+    Params: { id: string };
+    Querystring: VacanciesQuery;
+  }>(
+    "/api/vacancies/:id/analyses",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Get vacancy analysis history",
+        params: vacancyParamsSchema,
+        querystring: {
+          type: "object",
+          properties: {
+            page: {
+              type: "integer",
+              minimum: 1,
+            },
+            limit: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+            },
+          },
+        },
+        response: {
+          200: vacancyAnalysesResponseSchema,
+          400: errorSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const page = Number(request.query.page ?? 1);
+      const limit = Number(request.query.limit ?? 10);
+
+      if (!Number.isInteger(page) || page < 1) {
+        return reply.code(400).send({
+          error: "page must be a positive integer",
+        });
+      }
+
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        return reply.code(400).send({
+          error: "limit must be an integer between 1 and 100",
+        });
+      }
+
+      const vacancy = await getVacancyDetails(request.params.id);
+
+      if (!vacancy) {
+        return reply.code(404).send({
+          error: "Vacancy not found",
+        });
+      }
+
+      return getVacancyAnalyses(request.params.id, page, limit);
     },
   );
 

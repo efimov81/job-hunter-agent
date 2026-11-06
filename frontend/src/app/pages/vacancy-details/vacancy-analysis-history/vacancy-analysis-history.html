@@ -1,0 +1,110 @@
+
+<section class="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-7">
+  <div class="flex items-center justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-semibold text-white">Analysis History</h2>
+      <p class="mt-1 text-sm text-slate-500">
+        Previous AI analysis runs
+      </p>
+    </div>
+
+    <span class="rounded-md bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
+      {{ analyses().length }} runs
+    </span>
+  </div>
+
+  @if (loading()) {
+    <p class="mt-5 text-sm text-slate-400">Loading analysis history...</p>
+  } @else if (error()) {
+    <p class="mt-5 text-sm text-red-400">{{ error() }}</p>
+  } @else if (analyses().length === 0) {
+    <div class="mt-5 rounded-lg border border-dashed border-slate-700 p-6 text-center">
+      <p class="text-sm text-slate-400">No analysis runs yet.</p>
+    </div>
+  } @else {
+    <div class="mt-5 space-y-3">
+      @for (analysis of analyses(); track analysis.id) {
+        <details class="group rounded-lg border border-slate-800 bg-slate-950/40">
+          <summary class="flex cursor-pointer list-none flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-medium text-white">
+                  {{ analysis.provider }} / {{ analysis.model }}
+                </span>
+
+                <span class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-400">
+                  {{ analysis.status }}
+                </span>
+              </div>
+
+              <p class="mt-1 text-xs text-slate-500">
+                {{ analysis.createdAt | date:'medium' }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-4">
+              @if (analysis.recommendation) {
+                <span class="text-xs font-medium text-indigo-300">
+                  {{ analysis.recommendation }}
+                </span>
+              }
+
+              @if (analysis.score !== null && analysis.score !== undefined) {
+                <span class="text-sm font-semibold text-white">
+                  {{ analysis.score }}
+                </span>
+              }
+
+              <span class="text-slate-500 transition-transform group-open:rotate-180">↓</span>
+            </div>
+          </summary>
+
+          <div class="border-t border-slate-800 px-4 py-4">
+            @if (analysis.summary) {
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Summary
+              </h3>
+
+              <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">
+                {{ analysis.summary }}
+              </p>
+            }
+
+            <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div>
+                <p class="text-xs text-slate-500">Duration</p>
+                <p class="mt-1 text-sm text-slate-300">
+                  {{ analysis.durationMs != null
+                    ? (analysis.durationMs / 1000).toFixed(1) + ' sec'
+                    : '—' }}
+                </p>
+              </div>
+
+              <div>
+                <p class="text-xs text-slate-500">Input tokens</p>
+                <p class="mt-1 text-sm text-slate-300">{{ analysis.inputTokens ?? '—' }}</p>
+              </div>
+
+              <div>
+                <p class="text-xs text-slate-500">Output tokens</p>
+                <p class="mt-1 text-sm text-slate-300">{{ analysis.outputTokens ?? '—' }}</p>
+              </div>
+
+              <div>
+                <p class="text-xs text-slate-500">Total tokens</p>
+                <p class="mt-1 text-sm text-slate-300">{{ analysis.totalTokens ?? '—' }}</p>
+              </div>
+            </div>
+
+            @if (analysis.error) {
+              <div class="mt-4 rounded-lg border border-red-500/20 bg-red-500/5 p-3">
+                <p class="text-xs font-medium text-red-400">Error</p>
+                <p class="mt-1 text-sm text-red-300">{{ analysis.error }}</p>
+              </div>
+            }
+          </div>
+        </details>
+      }
+    </div>
+  }
+</section>

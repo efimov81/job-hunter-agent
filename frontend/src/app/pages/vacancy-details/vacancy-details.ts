@@ -1,5 +1,5 @@
 
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,10 +10,11 @@ import {
   VacanciesApiService,
   VacancyDetails as Vacancy,
 } from '../../core/api/vacancies-api.service';
+import { VacancyAnalysisHistory } from './vacancy-analysis-history/vacancy-analysis-history';
 
 @Component({
   selector: 'app-vacancy-details',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, VacancyAnalysisHistory],
   templateUrl: './vacancy-details.html',
 })
 export class VacancyDetails {
@@ -30,6 +31,8 @@ export class VacancyDetails {
   readonly analysisError = signal<string | null>(null);
 
   private currentId: string | null = null;
+
+  readonly analysisHistory = viewChild(VacancyAnalysisHistory);
 
   constructor() {
     this.route.paramMap
@@ -90,6 +93,7 @@ export class VacancyDetails {
               ? 'AI analysis completed successfully.'
               : 'Analysis request completed, but no successful result was returned.',
           );
+          this.analysisHistory()?.reload();
         },
         error: (err: unknown) => {
           this.analysisError.set(

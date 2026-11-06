@@ -1,125 +1,115 @@
-
 <div class="mb-6">
-  <a
-    routerLink="/vacancies"
-    class="text-sm text-slate-400 transition hover:text-white">
+  <a routerLink="/vacancies" class="text-sm text-slate-400 transition hover:text-white">
     ← Back to vacancies
   </a>
 </div>
 
 @if (loading()) {
-  <div class="flex items-center justify-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 px-5 py-16 text-sm text-slate-400">
-    <div class="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-indigo-400"></div>
-    Loading vacancy...
-  </div>
+<div
+  class="flex items-center justify-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 px-5 py-16 text-sm text-slate-400">
+  <div class="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-indigo-400"></div>
+  Loading vacancy...
+</div>
 }
 
 @if (error()) {
-  <div class="rounded-xl border border-red-500/20 bg-red-500/5 p-6">
-    <p class="text-sm text-red-400">{{ error() }}</p>
+<div class="rounded-xl border border-red-500/20 bg-red-500/5 p-6">
+  <p class="text-sm text-red-400">{{ error() }}</p>
 
-    <a
-      routerLink="/vacancies"
-      class="mt-4 inline-block text-sm text-indigo-400 hover:text-indigo-300">
-      Back to vacancies
-    </a>
-  </div>
+  <a routerLink="/vacancies" class="mt-4 inline-block text-sm text-indigo-400 hover:text-indigo-300">
+    Back to vacancies
+  </a>
+</div>
 }
 
 @if (vacancy(); as item) {
-  <div class="space-y-6">
+<div class="space-y-6">
 
-    <!-- Header -->
-    <section class="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-7">
-      <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+  <!-- Header -->
+  <section class="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-7">
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
 
-        <div class="min-w-0">
-          <h1 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            {{ item.title || 'Untitled vacancy' }}
-          </h1>
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          {{ item.title || 'Untitled vacancy' }}
+        </h1>
 
-          <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-400">
-            @if (item.company) {
-              <span>{{ item.company }}</span>
-            }
-
-            @if (item.area) {
-              <span>·</span>
-              <span>{{ item.area }}</span>
-            }
-          </div>
-
-          <div class="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-            @if (item.publishedAt) {
-              <span>Published {{ item.publishedAt | date:'mediumDate' }}</span>
-            }
-
-            @if (item.collectionStatus) {
-              <span class="rounded-md bg-slate-800 px-2.5 py-1">
-                {{ item.collectionStatus }}
-              </span>
-            }
-          </div>
-        </div>
-
-        <div class="flex flex-col gap-2 sm:flex-row">
-          @if (item.url) {
-            <a
-              [href]="item.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rounded-lg border border-slate-700 px-4 py-2.5 text-center text-sm text-slate-300 transition hover:bg-slate-800">
-              Original vacancy ↗
-            </a>
+        <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-400">
+          @if (item.company) {
+          <span>{{ item.company }}</span>
           }
 
-          <button
-            type="button"
-            (click)="analyze()"
-            [disabled]="analyzing()"
-            class="rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">
-            {{ analyzing() ? 'Analyzing...' : 'Analyze with AI' }}
-          </button>
+          @if (item.area) {
+          <span>·</span>
+          <span>{{ item.area }}</span>
+          }
         </div>
 
+        <div class="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+          @if (item.publishedAt) {
+          <span>Published {{ item.publishedAt | date:'mediumDate' }}</span>
+          }
+
+          @if (item.collectionStatus) {
+          <span class="rounded-md bg-slate-800 px-2.5 py-1">
+            {{ item.collectionStatus }}
+          </span>
+          }
+        </div>
       </div>
-    </section>
 
-    <!-- Analysis feedback -->
-    @if (analysisMessage()) {
-      <div class="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-400">
-        {{ analysisMessage() }}
-
-        <a
-          routerLink="/analyses"
-          class="ml-2 underline underline-offset-4 hover:text-emerald-300">
-          View analyses
+      <div class="flex flex-col gap-2 sm:flex-row">
+        @if (item.url) {
+        <a [href]="item.url" target="_blank" rel="noopener noreferrer"
+          class="rounded-lg border border-slate-700 px-4 py-2.5 text-center text-sm text-slate-300 transition hover:bg-slate-800">
+          Original vacancy ↗
         </a>
+        }
+
+        <button type="button" (click)="analyze()" [disabled]="analyzing()"
+          class="rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">
+          {{ analyzing() ? 'Analyzing...' : 'Analyze with AI' }}
+        </button>
       </div>
-    }
 
-    @if (analysisError()) {
-      <div class="rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-400">
-        {{ analysisError() }}
-      </div>
-    }
+    </div>
+  </section>
 
-    <!-- Description -->
-    <section class="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-7">
-      <h2 class="text-lg font-semibold text-white">
-        Job Description
-      </h2>
+  <!-- Analysis feedback -->
+  @if (analysisMessage()) {
+  <div class="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-400">
+    {{ analysisMessage() }}
 
-      @if (item.description) {
-        <div class="mt-5 whitespace-pre-line text-sm leading-7 text-slate-300">
-          {{ item.description }}
-        </div>
-      } @else {
-        <p class="mt-5 text-sm text-slate-500">
-          No description available.
-        </p>
-      }
-    </section>
-
+    <a routerLink="/analyses" class="ml-2 underline underline-offset-4 hover:text-emerald-300">
+      View analyses
+    </a>
   </div>
+  }
+
+  @if (analysisError()) {
+  <div class="rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-400">
+    {{ analysisError() }}
+  </div>
+  }
+
+  <!-- Description -->
+  <section class="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-7">
+    <h2 class="text-lg font-semibold text-white">
+      Job Description
+    </h2>
+
+    @if (item.description) {
+    <div class="mt-5 whitespace-pre-line text-sm leading-7 text-slate-300">
+      {{ item.description }}
+    </div>
+    } @else {
+    <p class="mt-5 text-sm text-slate-500">
+      No description available.
+    </p>
+    }
+  </section>
+
+  <app-vacancy-analysis-history [vacancyId]="item.id" />
+
+</div>
 }
