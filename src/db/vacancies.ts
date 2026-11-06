@@ -316,8 +316,17 @@ export async function getVacanciesForAnalysis(
       },
       analyses: {
         none: agentKey
-          ? { agentKey }
-          : {},
+          ? {
+              agentKey,
+              status: {
+                in: ["COMPLETED", "RUNNING", "FAILED"],
+              },
+            }
+          : {
+              status: {
+                in: ["COMPLETED", "RUNNING", "FAILED"],
+              },
+            },
       },
     },
     select: {

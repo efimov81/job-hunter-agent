@@ -10,7 +10,7 @@ import {
   VacanciesApiService,
   VacancyDetails as Vacancy,
   VacancyFolder,
-} from '../../core/api/vacancies-api.service';
+} from '../../core/api/services/vacancies-api.service';
 import { VacancyAnalysisHistory } from './vacancy-analysis-history/vacancy-analysis-history';
 
 @Component({

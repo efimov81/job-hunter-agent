@@ -1,82 +1,132 @@
 @if (analysis(); as item) {
-  <details class="group rounded-lg border border-slate-800 bg-slate-950/40 p-5 sm:p-7">
-    <summary class="flex cursor-pointer list-none flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+<details class="group rounded-lg border border-slate-800 bg-slate-950/40 p-5 sm:p-7">
+  <summary class="flex cursor-pointer list-none flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-sm font-medium text-white">
+          {{ item.provider }} / {{ item.model }}
+        </span>
+
+        <span class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-400">
+          {{ item.status }}
+        </span>
+      </div>
+
+      <p class="mt-1 text-xs text-slate-500">
+        {{ item.createdAt | date:'medium' }}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-4">
+      @if (item.recommendation) {
+      <span class="text-xs font-medium text-indigo-300">
+        {{ item.recommendation }}
+      </span>
+      }
+
+      @if (item.score !== null && item.score !== undefined) {
+      <span class="text-sm font-semibold text-white">
+        {{ item.score }}
+      </span>
+      }
+
+      <span class="text-slate-500 transition-transform group-open:rotate-180">↓</span>
+    </div>
+  </summary>
+
+  <div class="border-t border-slate-800 px-4 py-4">
+    @if (item.summary) {
+    <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      Summary
+    </h3>
+
+    <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">
+      {{ item.summary }}
+    </p>
+    }
+
+    @if (item.reasons?.length) {
+    <div class="mt-5">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        Reasons
+      </h3>
+
+      <ul class="mt-2 space-y-2">
+        @for (reason of item.reasons; track $index) {
+        <li class="flex gap-2 text-sm leading-6 text-slate-300">
+          <span class="text-indigo-400">•</span>
+          <span>{{ reason }}</span>
+        </li>
+        }
+      </ul>
+    </div>
+    }
+
+    @if (item.risks?.length) {
+    <div class="mt-5">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        Risks
+      </h3>
+
+      <ul class="mt-2 space-y-2">
+        @for (risk of item.risks; track $index) {
+        <li class="flex gap-2 text-sm leading-6 text-slate-300">
+          <span class="text-amber-400">!</span>
+          <span>{{ risk }}</span>
+        </li>
+        }
+      </ul>
+    </div>
+    }
+
+    @if (item.missingSkills?.length) {
+    <div class="mt-5">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        Missing Skills
+      </h3>
+
+      <div class="mt-2 flex flex-wrap gap-2">
+        @for (skill of item.missingSkills; track $index) {
+        <span class="rounded-md border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs text-slate-300">
+          {{ skill }}
+        </span>
+        }
+      </div>
+    </div>
+    }
+
+    <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
       <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm font-medium text-white">
-            {{ item.provider }} / {{ item.model }}
-          </span>
-
-          <span class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-400">
-            {{ item.status }}
-          </span>
-        </div>
-
-        <p class="mt-1 text-xs text-slate-500">
-          {{ item.createdAt | date:'medium' }}
+        <p class="text-xs text-slate-500">Duration</p>
+        <p class="mt-1 text-sm text-slate-300">
+          {{ item.durationMs != null
+          ? (item.durationMs / 1000).toFixed(1) + ' sec'
+          : '—' }}
         </p>
       </div>
 
-      <div class="flex items-center gap-4">
-        @if (item.recommendation) {
-        <span class="text-xs font-medium text-indigo-300">
-          {{ item.recommendation }}
-        </span>
-        }
-
-        @if (item.score !== null && item.score !== undefined) {
-        <span class="text-sm font-semibold text-white">
-          {{ item.score }}
-        </span>
-        }
-
-        <span class="text-slate-500 transition-transform group-open:rotate-180">↓</span>
-      </div>
-    </summary>
-
-    <div class="border-t border-slate-800 px-4 py-4">
-      @if (item.summary) {
-      <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        Summary
-      </h3>
-
-      <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">
-        {{ item.summary }}
-      </p>
-      }
-
-      <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div>
-          <p class="text-xs text-slate-500">Duration</p>
-          <p class="mt-1 text-sm text-slate-300">
-            {{ item.durationMs != null
-            ? (item.durationMs / 1000).toFixed(1) + ' sec'
-            : '—' }}
-          </p>
-        </div>
-
-        <div>
-          <p class="text-xs text-slate-500">Input tokens</p>
-          <p class="mt-1 text-sm text-slate-300">{{ item.inputTokens ?? '—' }}</p>
-        </div>
-
-        <div>
-          <p class="text-xs text-slate-500">Output tokens</p>
-          <p class="mt-1 text-sm text-slate-300">{{ item.outputTokens ?? '—' }}</p>
-        </div>
-
-        <div>
-          <p class="text-xs text-slate-500">Total tokens</p>
-          <p class="mt-1 text-sm text-slate-300">{{ item.totalTokens ?? '—' }}</p>
-        </div>
+      <div>
+        <p class="text-xs text-slate-500">Input tokens</p>
+        <p class="mt-1 text-sm text-slate-300">{{ item.inputTokens ?? '—' }}</p>
       </div>
 
-      @if (item.error) {
-      <div class="mt-4 rounded-lg border border-red-500/20 bg-red-500/5 p-3">
-        <p class="text-xs font-medium text-red-400">Error</p>
-        <p class="mt-1 text-sm text-red-300">{{ item.error }}</p>
+      <div>
+        <p class="text-xs text-slate-500">Output tokens</p>
+        <p class="mt-1 text-sm text-slate-300">{{ item.outputTokens ?? '—' }}</p>
       </div>
-      }
+
+      <div>
+        <p class="text-xs text-slate-500">Total tokens</p>
+        <p class="mt-1 text-sm text-slate-300">{{ item.totalTokens ?? '—' }}</p>
+      </div>
     </div>
-  </details>
+
+    @if (item.error) {
+    <div class="mt-4 rounded-lg border border-red-500/20 bg-red-500/5 p-3">
+      <p class="text-xs font-medium text-red-400">Error</p>
+      <p class="mt-1 text-sm text-red-300">{{ item.error }}</p>
+    </div>
+    }
+  </div>
+</details>
 }

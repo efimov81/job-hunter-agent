@@ -62,3 +62,8 @@ export type Application = Prisma.ApplicationModel
  * 
  */
 export type ApplicationEvent = Prisma.ApplicationEventModel
+/**
+ * Model LlmProvider
+ * 
+ */
+export type LlmProvider = Prisma.LlmProviderModel

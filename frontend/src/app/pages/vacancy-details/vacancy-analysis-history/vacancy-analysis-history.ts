@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import {
   VacanciesApiService,
   VacancyAnalysisItem,
-} from '../../../core/api/vacancies-api.service';
+} from '../../../core/api/services/vacancies-api.service';
 
 import { VacancyAnalysisItem as AnalysisItem } from './vacancy-analysis-item/vacancy-analysis-item';
 

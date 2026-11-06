@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 
-import { VacanciesApiService, VacanciesResponse, Vacancy, VacancyFolder } from '../../core/api/vacancies-api.service';
+import { VacanciesApiService, VacanciesResponse, Vacancy, VacancyFolder } from '../../core/api/services/vacancies-api.service';
 import { VacancyCard } from './vacancy-card/vacancy-card';
 
 @Component({

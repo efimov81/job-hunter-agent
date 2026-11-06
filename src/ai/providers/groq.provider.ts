@@ -1,7 +1,8 @@
-import type {
-  LlmProvider,
-  LlmRequest,
-  LlmResponse,
+import {
+  LlmProviderError,
+  type LlmProvider,
+  type LlmRequest,
+  type LlmResponse,
 } from "./llm-provider.js";
 
 const GROQ_API_URL =
@@ -54,7 +55,45 @@ export class GroqProvider implements LlmProvider {
           ? String(data.error.message)
           : `Groq API error: HTTP ${response.status}`;
 
-      throw new Error(message);
+      const errorCode =
+        typeof data === "object" &&
+          data !== null &&
+          "error" in data &&
+          typeof data.error === "object" &&
+          data.error !== null &&
+          "code" in data.error
+          ? String(data.error.code)
+          : "";
+
+      const normalizedMessage = message.toLowerCase();
+
+      let type: "DAILY_LIMIT" | "RATE_LIMIT" | "UNAVAILABLE" | "AUTH" | "OTHER" =
+        "OTHER";
+
+      if (
+        normalizedMessage.includes("tokens per day") ||
+        normalizedMessage.includes("tpd")
+      ) {
+        type = "DAILY_LIMIT";
+      } else if (response.status === 429) {
+        type = "RATE_LIMIT";
+      } else if (response.status === 401 || response.status === 403) {
+        type = "AUTH";
+      } else if (response.status >= 500) {
+        type = "UNAVAILABLE";
+      }
+
+      const retryAfterHeader = response.headers.get("retry-after");
+      const retryAfterSeconds = retryAfterHeader
+        ? Number(retryAfterHeader)
+        : undefined;
+
+      throw new LlmProviderError(
+        `${message}${errorCode ? ` (${errorCode})` : ""}`,
+        type,
+        response.status,
+        Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
+      );
     }
 
     if (

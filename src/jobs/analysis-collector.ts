@@ -1,43 +1,16 @@
 import { getVacanciesForAnalysis } from "../db/vacancies.js";
 import { analyzeVacancy } from "../ai/agents/job-fit/job-fit.service.js";
 
-export async function collectVacanciesForAnalysis(batchSize = 5) {
-  let analyzed = 0;
-  let failed = 0;
+export async function collectVacanciesForAnalysis() {
+  const [vacancy] = await getVacanciesForAnalysis(1, "job-fit");
 
-  while (true) {
-    const vacancies = await getVacanciesForAnalysis(
-      batchSize,
-      "job-fit",
-    );
-
-    if (vacancies.length === 0) {
-      break;
-    }
-
-    for (const vacancy of vacancies) {
-      try {
-        await analyzeVacancy(vacancy.id);
-        analyzed++;
-
-        console.log(
-          `[AI Analysis] ${analyzed + failed}: Успешно: ${vacancy.title}`,
-        );
-      } catch (error) {
-        failed++;
-
-        const message =
-          error instanceof Error ? error.message : String(error);
-
-        console.error(
-          `[AI Analysis] Ошибка: ${vacancy.title}: ${message}`,
-        );
-      }
-    }
+  if (!vacancy) {
+    return { analyzed: 0, failed: 0 };
   }
 
-  return {
-    analyzed,
-    failed,
-  };
+  await analyzeVacancy(vacancy.id);
+
+  console.log(`[AI Analysis] Успешно: ${vacancy.title}`);
+
+  return { analyzed: 1, failed: 0 };
 }

@@ -1,5 +1,5 @@
+import { ProviderManager } from "../../providers/provider-manager.js";
 
-import { GroqProvider } from "../../providers/groq.provider.js";
 import { analyzeJobFit } from "./job-fit.agent.js";
 
 import { getCandidateProfile } from "../../../db/profile.js";
@@ -7,39 +7,31 @@ import {
   createVacancyAnalysisRun,
   completeVacancyAnalysis,
   failVacancyAnalysis,
+  retryVacancyAnalysis,
 } from "../../../db/analysis.js";
 
 import { getVacancyById } from "../../../db/vacancies.js";
+import { LlmProvidersUnavailableError } from "../../../db/llm-providers.js";
 
 const AGENT_KEY = "job-fit";
-const MODEL = "qwen/qwen3.8-27b";
 
-const apiKey = process.env.API_KEY_GROQ;
-
-if (!apiKey) {
-  throw new Error("API_KEY_GROQ is not configured");
-}
-
-const provider = new GroqProvider(apiKey);
+const providerManager = new ProviderManager();
 
 export async function analyzeVacancy(vacancyId: string) {
-  // 1. Получаем исходные данные
   const [vacancy, candidate] = await Promise.all([
     getVacancyById(vacancyId),
     getCandidateProfile(),
   ]);
 
-  // 2. Создаём запись анализа
   const run = await createVacancyAnalysisRun({
     vacancyId,
     agentKey: AGENT_KEY,
-    provider: provider.name,
-    model: MODEL,
+    provider: "pending",
+    model: "pending",
     promptVersion: "1.0.0",
   });
 
   try {
-    // 3. Передаём данные агенту
     const analysis = await analyzeJobFit({
       profile: candidate,
       vacancy: {
@@ -49,11 +41,9 @@ export async function analyzeVacancy(vacancyId: string) {
         workFormat: vacancy.workFormat,
         description: vacancy.description,
       },
-      provider,
-      model: MODEL,
+      providerManager,
     });
 
-    // 4. Сохраняем результат
     return await completeVacancyAnalysis({
       runId: run.id,
       analysis: {
@@ -70,8 +60,13 @@ export async function analyzeVacancy(vacancyId: string) {
       durationMs: analysis.durationMs,
     });
   } catch (error) {
-    // 5. Фиксируем ошибку, если анализ не удался
-    await failVacancyAnalysis(run.id, error);
+    if (error instanceof LlmProvidersUnavailableError) {
+      await retryVacancyAnalysis(run.id, error);
+    } else {
+      await failVacancyAnalysis(run.id, error);
+    }
+
+    // Обязательно пробрасываем ошибку в pg-boss.
     throw error;
   }
 }

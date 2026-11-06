@@ -1,4 +1,5 @@
-import type { LlmProvider } from "../../providers/llm-provider.js";
+
+import type { ProviderManager } from "../../providers/provider-manager.js";
 
 import {
   jobFitJsonSchema,
@@ -8,7 +9,7 @@ import {
 
 import {
   buildJobFitMessages,
-  JOB_FIT_PROMPT_VERSION
+  JOB_FIT_PROMPT_VERSION,
 } from "./job-fit.prompt.js";
 
 import type { JobFitVacancy } from "./job-fit.prompt.js";
@@ -16,8 +17,7 @@ import type { JobFitVacancy } from "./job-fit.prompt.js";
 interface AnalyzeJobFitParams {
   profile: unknown;
   vacancy: JobFitVacancy;
-  provider: LlmProvider;
-  model: string;
+  providerManager: ProviderManager;
 }
 
 export async function analyzeJobFit(
@@ -39,12 +39,15 @@ export async function analyzeJobFit(
     params.vacancy,
   );
 
-  const response = await params.provider.generate({
-    model: params.model,
+  const managedResponse = await params.providerManager.generate({
     messages,
     responseSchema: jobFitJsonSchema,
   });
 
+  const response = managedResponse.response;
+
+  console.log("[Job Fit] Raw LLM response:", response.content);
+  
   let parsedOutput: unknown;
 
   try {
@@ -57,8 +60,8 @@ export async function analyzeJobFit(
 
   return {
     result,
-    provider: params.provider.name,
-    model: params.model,
+    provider: managedResponse.provider,
+    model: managedResponse.model,
     promptVersion: JOB_FIT_PROMPT_VERSION,
     usage: response.usage,
     durationMs: response.durationMs,

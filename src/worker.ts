@@ -107,9 +107,7 @@ async function main() {
     async ([job]) => {
       console.log(`[Worker] AI-анализ. Job ID: ${job.id}`);
 
-      const result = await collectVacanciesForAnalysis(
-        job.data.batchSize,
-      );
+      const result = await collectVacanciesForAnalysis();
 
       console.log("[Worker] AI-анализ завершён:");
       console.log(JSON.stringify(result, null, 2));

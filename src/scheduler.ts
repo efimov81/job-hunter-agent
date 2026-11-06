@@ -68,16 +68,20 @@ async function main() {
     );
 
     // Проверка необработанных вакансий каждый час.
+
+    // await boss.unschedule(
+    //   ANALYZE_VACANCIES_QUEUE,
+    //   "analysis-every-hour",
+    // );
+
     await boss.schedule(
       ANALYZE_VACANCIES_QUEUE,
-      "0 * * * *",
+      "* * * * *",
       defaultAnalysisOptions,
       {
         tz: TIMEZONE,
-        key: "analysis-every-hour",
-        retryLimit: 2,
-        retryDelay: 60,
-        retryBackoff: true,
+        key: "analysis-every-minute",
+        retryLimit: 0,
         missed: "once",
       },
     );

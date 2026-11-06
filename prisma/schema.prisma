@@ -242,3 +242,31 @@ model ApplicationEvent {
 
   @@index([applicationId, occurredAt])
 }
+
+model LlmProvider {
+  id   String @id @default(cuid())
+  name String @unique
+
+  // API connection
+  apiKeyEncrypted String?
+  defaultModel    String
+
+  // Selection
+  enabled  Boolean @default(true)
+  priority Int     @default(1)
+
+  // Daily token limit
+  dailyTokenLimit Int?
+  usedTokensToday Int       @default(0)
+  usageDate       DateTime? @db.Date
+
+  // Temporary disable after provider errors / limits
+  disabledUntil DateTime?
+  lastError     String?
+  lastErrorAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([enabled, priority])
+}

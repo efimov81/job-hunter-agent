@@ -59,7 +59,8 @@ export const ModelName = {
   AiAnalysisRun: 'AiAnalysisRun',
   HumanReview: 'HumanReview',
   Application: 'Application',
-  ApplicationEvent: 'ApplicationEvent'
+  ApplicationEvent: 'ApplicationEvent',
+  LlmProvider: 'LlmProvider'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -223,6 +224,26 @@ export const ApplicationEventScalarFieldEnum = {
 } as const
 
 export type ApplicationEventScalarFieldEnum = (typeof ApplicationEventScalarFieldEnum)[keyof typeof ApplicationEventScalarFieldEnum]
+
+
+export const LlmProviderScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  apiKeyEncrypted: 'apiKeyEncrypted',
+  defaultModel: 'defaultModel',
+  enabled: 'enabled',
+  priority: 'priority',
+  dailyTokenLimit: 'dailyTokenLimit',
+  usedTokensToday: 'usedTokensToday',
+  usageDate: 'usageDate',
+  disabledUntil: 'disabledUntil',
+  lastError: 'lastError',
+  lastErrorAt: 'lastErrorAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LlmProviderScalarFieldEnum = (typeof LlmProviderScalarFieldEnum)[keyof typeof LlmProviderScalarFieldEnum]
 
 
 export const SortOrder = {

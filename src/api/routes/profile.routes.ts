@@ -187,7 +187,7 @@ export async function profileRoutes(app: FastifyInstance) {
           additionalProperties: false,
         },
         response: {
-          200: profileVersionSchema,
+          200: profileResponseSchema,
           400: errorSchema,
         },
       },

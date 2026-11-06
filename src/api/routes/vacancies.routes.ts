@@ -33,6 +33,18 @@ const vacancyAnalysisProperties = {
   status: { type: "string" },
   recommendation: { type: ["string", "null"] },
   score: { type: ["integer", "null"] },
+  reasons: {
+    type: ["array", "null"],
+    items: { type: "string" },
+  },
+  risks: {
+    type: ["array", "null"],
+    items: { type: "string" },
+  },
+  missingSkills: {
+    type: ["array", "null"],
+    items: { type: "string" },
+  },
   summary: { type: ["string", "null"] },
   inputTokens: { type: ["integer", "null"] },
   outputTokens: { type: ["integer", "null"] },

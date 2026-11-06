@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { VacanciesService } from './generated/services/vacancies.service';
+import { VacanciesService } from '../generated/services/vacancies.service';
 
 export type VacanciesResponse =
   ReturnType<VacanciesService['apiVacanciesGet']> extends Observable<infer T>

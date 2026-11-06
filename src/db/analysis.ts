@@ -112,6 +112,39 @@ export async function createVacancyAnalysisRun(params: {
     orderBy: { version: "desc" },
   });
 
+  // Если это повторная попытка — используем существующую запись.
+  const queuedRun = await prisma.aiAnalysisRun.findFirst({
+    where: {
+      vacancyId: params.vacancyId,
+      agentKey: params.agentKey,
+      status: "QUEUED",
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  if (queuedRun) {
+    const run = await prisma.aiAnalysisRun.update({
+      where: { id: queuedRun.id },
+      data: {
+        status: "RUNNING",
+        provider: params.provider,
+        model: params.model,
+        promptVersion: params.promptVersion,
+        profileVersionId: profileVersion?.id ?? null,
+        startedAt: new Date(),
+        completedAt: null,
+        error: null,
+      },
+    });
+
+    return {
+      id: run.id,
+      profileVersion: profileVersion?.version ?? null,
+    };
+  }
+
   const run = await prisma.aiAnalysisRun.create({
     data: {
       vacancyId: params.vacancyId,
@@ -155,6 +188,9 @@ export async function completeVacancyAnalysis(params: {
     where: { id: params.runId },
     data: {
       status: "COMPLETED",
+      provider: analysis.provider,
+      model: analysis.model,
+      promptVersion: analysis.promptVersion,
       recommendation: recommendationMap[analysis.recommendation],
       score: analysis.score,
       summary: analysis.summary,
@@ -208,6 +244,31 @@ export async function failVacancyAnalysis(
 
   return {
     success: false,
+    analysisId: result.id,
+    error: message,
+  };
+}
+
+export async function retryVacancyAnalysis(
+  runId: string,
+  error: unknown,
+) {
+  const message =
+    error instanceof Error
+      ? error.message
+      : String(error);
+
+  const result = await prisma.aiAnalysisRun.update({
+    where: { id: runId },
+    data: {
+      status: "QUEUED",
+      error: message,
+      completedAt: null,
+    },
+  });
+
+  return {
+    success: true,
     analysisId: result.id,
     error: message,
   };
@@ -340,6 +401,9 @@ export async function getVacancyAnalyses(
         status: true,
         recommendation: true,
         score: true,
+        reasons: true,
+        risks: true,
+        missingSkills: true,
         summary: true,
         inputTokens: true,
         outputTokens: true,

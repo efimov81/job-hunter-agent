@@ -405,7 +405,8 @@ export const ModelName = {
   AiAnalysisRun: 'AiAnalysisRun',
   HumanReview: 'HumanReview',
   Application: 'Application',
-  ApplicationEvent: 'ApplicationEvent'
+  ApplicationEvent: 'ApplicationEvent',
+  LlmProvider: 'LlmProvider'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -421,7 +422,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "vacancy" | "searchScenario" | "collectionRun" | "collectionResult" | "candidateProfileVersion" | "aiAnalysisRun" | "humanReview" | "application" | "applicationEvent"
+    modelProps: "vacancy" | "searchScenario" | "collectionRun" | "collectionResult" | "candidateProfileVersion" | "aiAnalysisRun" | "humanReview" | "application" | "applicationEvent" | "llmProvider"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1091,6 +1092,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    LlmProvider: {
+      payload: Prisma.$LlmProviderPayload<ExtArgs>
+      fields: Prisma.LlmProviderFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LlmProviderFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LlmProviderFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>
+        }
+        findFirst: {
+          args: Prisma.LlmProviderFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LlmProviderFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>
+        }
+        findMany: {
+          args: Prisma.LlmProviderFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>[]
+        }
+        create: {
+          args: Prisma.LlmProviderCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>
+        }
+        createMany: {
+          args: Prisma.LlmProviderCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LlmProviderCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>[]
+        }
+        delete: {
+          args: Prisma.LlmProviderDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>
+        }
+        update: {
+          args: Prisma.LlmProviderUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>
+        }
+        deleteMany: {
+          args: Prisma.LlmProviderDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LlmProviderUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LlmProviderUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>[]
+        }
+        upsert: {
+          args: Prisma.LlmProviderUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LlmProviderPayload>
+        }
+        aggregate: {
+          args: Prisma.LlmProviderAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLlmProvider>
+        }
+        groupBy: {
+          args: Prisma.LlmProviderGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LlmProviderGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LlmProviderCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LlmProviderCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1275,6 +1350,26 @@ export const ApplicationEventScalarFieldEnum = {
 } as const
 
 export type ApplicationEventScalarFieldEnum = (typeof ApplicationEventScalarFieldEnum)[keyof typeof ApplicationEventScalarFieldEnum]
+
+
+export const LlmProviderScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  apiKeyEncrypted: 'apiKeyEncrypted',
+  defaultModel: 'defaultModel',
+  enabled: 'enabled',
+  priority: 'priority',
+  dailyTokenLimit: 'dailyTokenLimit',
+  usedTokensToday: 'usedTokensToday',
+  usageDate: 'usageDate',
+  disabledUntil: 'disabledUntil',
+  lastError: 'lastError',
+  lastErrorAt: 'lastErrorAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LlmProviderScalarFieldEnum = (typeof LlmProviderScalarFieldEnum)[keyof typeof LlmProviderScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1693,6 +1788,7 @@ export type GlobalOmitConfig = {
   humanReview?: Prisma.HumanReviewOmit
   application?: Prisma.ApplicationOmit
   applicationEvent?: Prisma.ApplicationEventOmit
+  llmProvider?: Prisma.LlmProviderOmit
 }
 
 /* Types for Logging */
