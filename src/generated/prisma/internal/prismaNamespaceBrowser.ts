@@ -94,6 +94,7 @@ export const VacancyScalarFieldEnum = {
   cardText: 'cardText',
   description: 'description',
   collectionStatus: 'collectionStatus',
+  folder: 'folder',
   descriptionFetchedAt: 'descriptionFetchedAt',
   lastFetchError: 'lastFetchError',
   createdAt: 'createdAt',

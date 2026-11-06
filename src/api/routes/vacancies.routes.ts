@@ -3,13 +3,16 @@ import type { FastifyInstance } from "fastify";
 import {
   getVacancies,
   getVacancyDetails,
+  moveVacancy,
 } from "../../db/vacancies.js";
 import { analyzeVacancy } from "../../ai/agents/job-fit/job-fit.service.js";
 import { getVacancyAnalyses } from "../../db/analysis.js";
+import { VacancyFolder } from "../../generated/prisma/enums.js";
 
 interface VacanciesQuery {
   page?: string;
   limit?: string;
+  folder: VacancyFolder;
 }
 
 const errorSchema = {
@@ -21,6 +24,32 @@ const errorSchema = {
   required: ["error"],
 } as const;
 
+const vacancyAnalysisProperties = {
+  id: { type: "string" },
+  agentKey: { type: "string" },
+  provider: { type: "string" },
+  model: { type: "string" },
+  promptVersion: { type: "string" },
+  status: { type: "string" },
+  recommendation: { type: ["string", "null"] },
+  score: { type: ["integer", "null"] },
+  summary: { type: ["string", "null"] },
+  inputTokens: { type: ["integer", "null"] },
+  outputTokens: { type: ["integer", "null"] },
+  totalTokens: { type: ["integer", "null"] },
+  durationMs: { type: ["integer", "null"] },
+  error: { type: ["string", "null"] },
+  startedAt: { type: ["string", "null"], format: "date-time" },
+  completedAt: { type: ["string", "null"], format: "date-time" },
+  createdAt: { type: "string", format: "date-time" },
+} as const;
+
+const vacancyAnalysisListItemSchema = {
+  type: "object",
+  properties: vacancyAnalysisProperties,
+} as const;
+
+
 const vacancyListItemSchema = {
   type: "object",
   properties: {
@@ -31,6 +60,25 @@ const vacancyListItemSchema = {
     area: { type: ["string", "null"] },
     publishedAt: { type: ["string", "null"], format: "date-time" },
     collectionStatus: { type: "string" },
+    latestAnalysis: {
+      type: ["object", "null"],
+      properties: {
+        id: { type: "string" },
+        status: { type: "string" },
+        recommendation: { type: ["string", "null"] },
+        score: { type: ["integer", "null"] },
+        summary: { type: ["string", "null"] },
+        createdAt: { type: "string", format: "date-time" },
+      },
+      required: [
+        "id",
+        "status",
+        "recommendation",
+        "score",
+        "summary",
+        "createdAt",
+      ],
+    },
   },
 } as const;
 
@@ -80,28 +128,6 @@ const vacancyDetailsSchema = {
   required: ["id"],
 } as const;
 
-const vacancyAnalysisListItemSchema = {
-  type: "object",
-  properties: {
-    id: { type: "string" },
-    agentKey: { type: "string" },
-    provider: { type: "string" },
-    model: { type: "string" },
-    promptVersion: { type: "string" },
-    status: { type: "string" },
-    recommendation: { type: ["string", "null"] },
-    score: { type: ["integer", "null"] },
-    summary: { type: ["string", "null"] },
-    inputTokens: { type: ["integer", "null"] },
-    outputTokens: { type: ["integer", "null"] },
-    totalTokens: { type: ["integer", "null"] },
-    durationMs: { type: ["integer", "null"] },
-    error: { type: ["string", "null"] },
-    startedAt: { type: ["string", "null"], format: "date-time" },
-    completedAt: { type: ["string", "null"], format: "date-time" },
-    createdAt: { type: "string", format: "date-time" },
-  },
-} as const;
 
 const vacancyAnalysesResponseSchema = {
   type: "object",
@@ -132,6 +158,30 @@ const analysisResponseSchema = {
   required: ["success", "analysis"],
 } as const;
 
+const moveVacancyBodySchema = {
+  type: "object",
+  properties: {
+    folder: {
+      type: "string",
+      enum: ["INBOX", "WATCHLIST", "ARCHIVE"],
+    },
+  },
+  required: ["folder"],
+  additionalProperties: false,
+} as const;
+
+const moveVacancyResponseSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    folder: {
+      type: "string",
+      enum: ["INBOX", "WATCHLIST", "ARCHIVE"],
+    },
+  },
+  required: ["id", "folder"],
+} as const;
+
 export async function vacanciesRoutes(app: FastifyInstance) {
   app.get<{ Querystring: VacanciesQuery }>(
     "/api/vacancies",
@@ -151,6 +201,10 @@ export async function vacanciesRoutes(app: FastifyInstance) {
               minimum: 1,
               maximum: 100,
             },
+            folder: {
+              type: "string",
+              enum: ["INBOX", "WATCHLIST", "ARCHIVE"],
+            },
           },
         },
         response: {
@@ -162,6 +216,7 @@ export async function vacanciesRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const page = Number(request.query.page ?? 1);
       const limit = Number(request.query.limit ?? 20);
+      const folder = request.query.folder;
 
       if (!Number.isInteger(page) || page < 1) {
         return reply.code(400).send({
@@ -175,7 +230,7 @@ export async function vacanciesRoutes(app: FastifyInstance) {
         });
       }
 
-      return getVacancies(page, limit);
+      return getVacancies(page, limit, folder);
     },
   );
 
@@ -295,6 +350,46 @@ export async function vacanciesRoutes(app: FastifyInstance) {
               ? error.message
               : "Unknown error",
         });
+      }
+    },
+  );
+
+  app.patch<{
+    Params: { id: string };
+    Body: { folder: "INBOX" | "WATCHLIST" | "ARCHIVE" };
+  }>(
+    "/api/vacancies/:id/folder",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Move vacancy to another folder",
+        params: vacancyParamsSchema,
+        body: moveVacancyBodySchema,
+        response: {
+          200: moveVacancyResponseSchema,
+          404: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        return await moveVacancy(
+          request.params.id,
+          request.body.folder,
+        );
+      } catch (error) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "P2025"
+        ) {
+          return reply.code(404).send({
+            error: "Vacancy not found",
+          });
+        }
+
+        throw error;
       }
     },
   );

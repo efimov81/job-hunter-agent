@@ -69,6 +69,13 @@ export type EnumCollectionStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumCollectionStatusFilter<$PrismaModel> | $Enums.CollectionStatus
 }
 
+export type EnumVacancyFolderFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyFolder | Prisma.EnumVacancyFolderFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyFolderFilter<$PrismaModel> | $Enums.VacancyFolder
+}
+
 export type DateTimeFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -153,6 +160,16 @@ export type EnumCollectionStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCollectionStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCollectionStatusFilter<$PrismaModel>
+}
+
+export type EnumVacancyFolderWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyFolder | Prisma.EnumVacancyFolderFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyFolderWithAggregatesFilter<$PrismaModel> | $Enums.VacancyFolder
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVacancyFolderFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVacancyFolderFilter<$PrismaModel>
 }
 
 export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
@@ -520,6 +537,13 @@ export type NestedEnumCollectionStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumCollectionStatusFilter<$PrismaModel> | $Enums.CollectionStatus
 }
 
+export type NestedEnumVacancyFolderFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyFolder | Prisma.EnumVacancyFolderFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyFolderFilter<$PrismaModel> | $Enums.VacancyFolder
+}
+
 export type NestedDateTimeFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -619,6 +643,16 @@ export type NestedEnumCollectionStatusWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCollectionStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCollectionStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumVacancyFolderWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyFolder | Prisma.EnumVacancyFolderFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyFolder[] | Prisma.ListEnumVacancyFolderFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyFolderWithAggregatesFilter<$PrismaModel> | $Enums.VacancyFolder
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVacancyFolderFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVacancyFolderFilter<$PrismaModel>
 }
 
 export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {

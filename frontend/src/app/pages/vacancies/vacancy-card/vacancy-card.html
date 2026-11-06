@@ -29,8 +29,28 @@
           {{ vacancy().collectionStatus }}
         </span>
         }
+
+        @if (vacancy().latestAnalysis; as analysis) {
+        <span class="rounded-md px-2 py-1 font-medium" [class.bg-emerald-500/10]="analysis.recommendation === 'APPLY'"
+          [class.text-emerald-400]="analysis.recommendation === 'APPLY'"
+          [class.bg-amber-500/10]="analysis.recommendation === 'CONSIDER'"
+          [class.text-amber-400]="analysis.recommendation === 'CONSIDER'"
+          [class.bg-red-500/10]="analysis.recommendation === 'SKIP'"
+          [class.text-red-400]="analysis.recommendation === 'SKIP'" [class.bg-slate-800]="!analysis.recommendation"
+          [class.text-slate-400]="!analysis.recommendation">
+          AI: {{ analysis.recommendation || analysis.status }}
+          @if (analysis.score !== null) {
+          · {{ analysis.score }}/100
+          }
+        </span>
+        }
       </div>
     </div>
+
+    @if (vacancy().id; as id) {
+    <a [routerLink]="['/vacancies', id]" class="text-sm font-medium text-indigo-400 transition hover:text-indigo-300">
+      View details →
+    </a>
 
     @if (vacancy().url) {
     <a [href]="vacancy().url" target="_blank" rel="noopener noreferrer"
@@ -38,11 +58,6 @@
       Open vacancy ↗
     </a>
     }
-
-    @if (vacancy().id; as id) {
-    <a [routerLink]="['/vacancies', id]" class="text-sm font-medium text-indigo-400 transition hover:text-indigo-300">
-      View details →
-    </a>
     }
 
   </div>

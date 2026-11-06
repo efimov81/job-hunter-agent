@@ -40,6 +40,7 @@ export type VacancyMinAggregateOutputType = {
   cardText: string | null
   description: string | null
   collectionStatus: $Enums.CollectionStatus | null
+  folder: $Enums.VacancyFolder | null
   descriptionFetchedAt: Date | null
   lastFetchError: string | null
   createdAt: Date | null
@@ -62,6 +63,7 @@ export type VacancyMaxAggregateOutputType = {
   cardText: string | null
   description: string | null
   collectionStatus: $Enums.CollectionStatus | null
+  folder: $Enums.VacancyFolder | null
   descriptionFetchedAt: Date | null
   lastFetchError: string | null
   createdAt: Date | null
@@ -84,6 +86,7 @@ export type VacancyCountAggregateOutputType = {
   cardText: number
   description: number
   collectionStatus: number
+  folder: number
   descriptionFetchedAt: number
   lastFetchError: number
   createdAt: number
@@ -108,6 +111,7 @@ export type VacancyMinAggregateInputType = {
   cardText?: true
   description?: true
   collectionStatus?: true
+  folder?: true
   descriptionFetchedAt?: true
   lastFetchError?: true
   createdAt?: true
@@ -130,6 +134,7 @@ export type VacancyMaxAggregateInputType = {
   cardText?: true
   description?: true
   collectionStatus?: true
+  folder?: true
   descriptionFetchedAt?: true
   lastFetchError?: true
   createdAt?: true
@@ -152,6 +157,7 @@ export type VacancyCountAggregateInputType = {
   cardText?: true
   description?: true
   collectionStatus?: true
+  folder?: true
   descriptionFetchedAt?: true
   lastFetchError?: true
   createdAt?: true
@@ -247,6 +253,7 @@ export type VacancyGroupByOutputType = {
   cardText: string | null
   description: string | null
   collectionStatus: $Enums.CollectionStatus
+  folder: $Enums.VacancyFolder
   descriptionFetchedAt: Date | null
   lastFetchError: string | null
   createdAt: Date
@@ -290,6 +297,7 @@ export type VacancyWhereInput = {
   cardText?: Prisma.StringNullableFilter<"Vacancy"> | string | null
   description?: Prisma.StringNullableFilter<"Vacancy"> | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFilter<"Vacancy"> | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFilter<"Vacancy"> | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.DateTimeNullableFilter<"Vacancy"> | Date | string | null
   lastFetchError?: Prisma.StringNullableFilter<"Vacancy"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Vacancy"> | Date | string
@@ -316,6 +324,7 @@ export type VacancyOrderByWithRelationInput = {
   cardText?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   collectionStatus?: Prisma.SortOrder
+  folder?: Prisma.SortOrder
   descriptionFetchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastFetchError?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -346,6 +355,7 @@ export type VacancyWhereUniqueInput = Prisma.AtLeast<{
   cardText?: Prisma.StringNullableFilter<"Vacancy"> | string | null
   description?: Prisma.StringNullableFilter<"Vacancy"> | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFilter<"Vacancy"> | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFilter<"Vacancy"> | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.DateTimeNullableFilter<"Vacancy"> | Date | string | null
   lastFetchError?: Prisma.StringNullableFilter<"Vacancy"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Vacancy"> | Date | string
@@ -372,6 +382,7 @@ export type VacancyOrderByWithAggregationInput = {
   cardText?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   collectionStatus?: Prisma.SortOrder
+  folder?: Prisma.SortOrder
   descriptionFetchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastFetchError?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -400,6 +411,7 @@ export type VacancyScalarWhereWithAggregatesInput = {
   cardText?: Prisma.StringNullableWithAggregatesFilter<"Vacancy"> | string | null
   description?: Prisma.StringNullableWithAggregatesFilter<"Vacancy"> | string | null
   collectionStatus?: Prisma.EnumCollectionStatusWithAggregatesFilter<"Vacancy"> | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderWithAggregatesFilter<"Vacancy"> | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Vacancy"> | Date | string | null
   lastFetchError?: Prisma.StringNullableWithAggregatesFilter<"Vacancy"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Vacancy"> | Date | string
@@ -422,6 +434,7 @@ export type VacancyCreateInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -448,6 +461,7 @@ export type VacancyUncheckedCreateInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -474,6 +488,7 @@ export type VacancyUpdateInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -500,6 +515,7 @@ export type VacancyUncheckedUpdateInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -526,6 +542,7 @@ export type VacancyCreateManyInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -548,6 +565,7 @@ export type VacancyUpdateManyMutationInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -570,6 +588,7 @@ export type VacancyUncheckedUpdateManyInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -597,6 +616,7 @@ export type VacancyCountOrderByAggregateInput = {
   cardText?: Prisma.SortOrder
   description?: Prisma.SortOrder
   collectionStatus?: Prisma.SortOrder
+  folder?: Prisma.SortOrder
   descriptionFetchedAt?: Prisma.SortOrder
   lastFetchError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -619,6 +639,7 @@ export type VacancyMaxOrderByAggregateInput = {
   cardText?: Prisma.SortOrder
   description?: Prisma.SortOrder
   collectionStatus?: Prisma.SortOrder
+  folder?: Prisma.SortOrder
   descriptionFetchedAt?: Prisma.SortOrder
   lastFetchError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -641,6 +662,7 @@ export type VacancyMinOrderByAggregateInput = {
   cardText?: Prisma.SortOrder
   description?: Prisma.SortOrder
   collectionStatus?: Prisma.SortOrder
+  folder?: Prisma.SortOrder
   descriptionFetchedAt?: Prisma.SortOrder
   lastFetchError?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -670,6 +692,10 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
 
 export type EnumCollectionStatusFieldUpdateOperationsInput = {
   set?: $Enums.CollectionStatus
+}
+
+export type EnumVacancyFolderFieldUpdateOperationsInput = {
+  set?: $Enums.VacancyFolder
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -748,6 +774,7 @@ export type VacancyCreateWithoutCollectionResultsInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -773,6 +800,7 @@ export type VacancyUncheckedCreateWithoutCollectionResultsInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -814,6 +842,7 @@ export type VacancyUpdateWithoutCollectionResultsInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -839,6 +868,7 @@ export type VacancyUncheckedUpdateWithoutCollectionResultsInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -864,6 +894,7 @@ export type VacancyCreateWithoutAnalysesInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -889,6 +920,7 @@ export type VacancyUncheckedCreateWithoutAnalysesInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -930,6 +962,7 @@ export type VacancyUpdateWithoutAnalysesInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -955,6 +988,7 @@ export type VacancyUncheckedUpdateWithoutAnalysesInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -980,6 +1014,7 @@ export type VacancyCreateWithoutReviewsInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -1005,6 +1040,7 @@ export type VacancyUncheckedCreateWithoutReviewsInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -1046,6 +1082,7 @@ export type VacancyUpdateWithoutReviewsInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1071,6 +1108,7 @@ export type VacancyUncheckedUpdateWithoutReviewsInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1096,6 +1134,7 @@ export type VacancyCreateWithoutApplicationInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -1121,6 +1160,7 @@ export type VacancyUncheckedCreateWithoutApplicationInput = {
   cardText?: string | null
   description?: string | null
   collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
   descriptionFetchedAt?: Date | string | null
   lastFetchError?: string | null
   createdAt?: Date | string
@@ -1162,6 +1202,7 @@ export type VacancyUpdateWithoutApplicationInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1187,6 +1228,7 @@ export type VacancyUncheckedUpdateWithoutApplicationInput = {
   cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
   descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1261,6 +1303,7 @@ export type VacancySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   cardText?: boolean
   description?: boolean
   collectionStatus?: boolean
+  folder?: boolean
   descriptionFetchedAt?: boolean
   lastFetchError?: boolean
   createdAt?: boolean
@@ -1288,6 +1331,7 @@ export type VacancySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   cardText?: boolean
   description?: boolean
   collectionStatus?: boolean
+  folder?: boolean
   descriptionFetchedAt?: boolean
   lastFetchError?: boolean
   createdAt?: boolean
@@ -1310,6 +1354,7 @@ export type VacancySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   cardText?: boolean
   description?: boolean
   collectionStatus?: boolean
+  folder?: boolean
   descriptionFetchedAt?: boolean
   lastFetchError?: boolean
   createdAt?: boolean
@@ -1332,13 +1377,14 @@ export type VacancySelectScalar = {
   cardText?: boolean
   description?: boolean
   collectionStatus?: boolean
+  folder?: boolean
   descriptionFetchedAt?: boolean
   lastFetchError?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type VacancyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "source" | "sourceId" | "url" | "title" | "company" | "salary" | "area" | "workFormat" | "publishedAt" | "requirement" | "responsibility" | "cardText" | "description" | "collectionStatus" | "descriptionFetchedAt" | "lastFetchError" | "createdAt" | "updatedAt", ExtArgs["result"]["vacancy"]>
+export type VacancyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "source" | "sourceId" | "url" | "title" | "company" | "salary" | "area" | "workFormat" | "publishedAt" | "requirement" | "responsibility" | "cardText" | "description" | "collectionStatus" | "folder" | "descriptionFetchedAt" | "lastFetchError" | "createdAt" | "updatedAt", ExtArgs["result"]["vacancy"]>
 export type VacancyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   collectionResults?: boolean | Prisma.Vacancy$collectionResultsArgs<ExtArgs>
   analyses?: boolean | Prisma.Vacancy$analysesArgs<ExtArgs>
@@ -1373,6 +1419,7 @@ export type $VacancyPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     cardText: string | null
     description: string | null
     collectionStatus: $Enums.CollectionStatus
+    folder: $Enums.VacancyFolder
     descriptionFetchedAt: Date | null
     lastFetchError: string | null
     createdAt: Date
@@ -1819,6 +1866,7 @@ export interface VacancyFieldRefs {
   readonly cardText: Prisma.FieldRef<"Vacancy", 'String'>
   readonly description: Prisma.FieldRef<"Vacancy", 'String'>
   readonly collectionStatus: Prisma.FieldRef<"Vacancy", 'CollectionStatus'>
+  readonly folder: Prisma.FieldRef<"Vacancy", 'VacancyFolder'>
   readonly descriptionFetchedAt: Prisma.FieldRef<"Vacancy", 'DateTime'>
   readonly lastFetchError: Prisma.FieldRef<"Vacancy", 'String'>
   readonly createdAt: Prisma.FieldRef<"Vacancy", 'DateTime'>

@@ -1,6 +1,5 @@
 
 import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 
@@ -9,9 +8,11 @@ import {
   VacancyAnalysisItem,
 } from '../../../core/api/vacancies-api.service';
 
+import { VacancyAnalysisItem as AnalysisItem } from './vacancy-analysis-item/vacancy-analysis-item';
+
 @Component({
   selector: 'app-vacancy-analysis-history',
-  imports: [DatePipe],
+  imports: [AnalysisItem],
   templateUrl: './vacancy-analysis-history.html',
 })
 export class VacancyAnalysisHistory {

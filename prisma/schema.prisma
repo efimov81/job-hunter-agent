@@ -57,6 +57,12 @@ enum VacancySource {
   HH
 }
 
+enum VacancyFolder {
+  INBOX
+  WATCHLIST
+  ARCHIVE
+}
+
 model Vacancy {
   id       String        @id @default(cuid())
   source   VacancySource @default(HH)
@@ -76,6 +82,7 @@ model Vacancy {
   description    String?
 
   collectionStatus     CollectionStatus @default(DISCOVERED)
+  folder VacancyFolder @default(INBOX)
   descriptionFetchedAt DateTime?
   lastFetchError       String?
 
@@ -91,6 +98,7 @@ model Vacancy {
   @@index([collectionStatus, createdAt])
   @@index([publishedAt])
   @@index([company])
+  @@index([folder, publishedAt])
 }
 
 model SearchScenario {

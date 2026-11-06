@@ -1146,6 +1146,7 @@ export const VacancyScalarFieldEnum = {
   cardText: 'cardText',
   description: 'description',
   collectionStatus: 'collectionStatus',
+  folder: 'folder',
   descriptionFetchedAt: 'descriptionFetchedAt',
   lastFetchError: 'lastFetchError',
   createdAt: 'createdAt',
@@ -1383,6 +1384,20 @@ export type EnumCollectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'CollectionStatus[]'
  */
 export type ListEnumCollectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VacancyFolder'
+ */
+export type EnumVacancyFolderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VacancyFolder'>
+    
+
+
+/**
+ * Reference to a field of type 'VacancyFolder[]'
+ */
+export type ListEnumVacancyFolderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VacancyFolder[]'>
     
 
 

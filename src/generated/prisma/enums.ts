@@ -74,3 +74,12 @@ export const VacancySource = {
 } as const
 
 export type VacancySource = (typeof VacancySource)[keyof typeof VacancySource]
+
+
+export const VacancyFolder = {
+  INBOX: 'INBOX',
+  WATCHLIST: 'WATCHLIST',
+  ARCHIVE: 'ARCHIVE'
+} as const
+
+export type VacancyFolder = (typeof VacancyFolder)[keyof typeof VacancyFolder]

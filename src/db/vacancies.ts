@@ -22,6 +22,8 @@ interface VacancyDetails {
   description: string;
 }
 
+export type VacancyFolder = "INBOX" | "WATCHLIST" | "ARCHIVE";
+
 /**
  * Преобразует дату публикации HH в Date.
  * Не пытается интерпретировать произвольные русские строки
@@ -387,15 +389,19 @@ export async function getVacancyById(id: string) {
 export async function getVacancies(
   page = 1,
   limit = 20,
+  folder?: VacancyFolder,
 ) {
   const safePage = Math.max(1, Math.floor(page));
   const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
   const skip = (safePage - 1) * safeLimit;
 
+  const where = folder ? { folder } : {};
+
   const [total, vacancies] = await Promise.all([
-    prisma.vacancy.count(),
+    prisma.vacancy.count({ where }),
 
     prisma.vacancy.findMany({
+      where,
       skip,
       take: safeLimit,
 
@@ -415,6 +421,7 @@ export async function getVacancies(
         workFormat: true,
         publishedAt: true,
         collectionStatus: true,
+        folder: true,
 
         analyses: {
           take: 1,
@@ -483,4 +490,18 @@ export async function getVacancyDetails(id: string) {
   }
 
   return vacancy;
+}
+
+export async function moveVacancy(
+  id: string,
+  folder: VacancyFolder,
+) {
+  return prisma.vacancy.update({
+    where: { id },
+    data: { folder },
+    select: {
+      id: true,
+      folder: true,
+    },
+  });
 }
