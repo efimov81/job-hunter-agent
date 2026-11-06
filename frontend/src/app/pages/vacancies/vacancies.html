@@ -1,4 +1,3 @@
-
 <div class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
   <div>
     <h1 class="text-2xl font-semibold tracking-tight text-white">Vacancies</h1>
@@ -14,6 +13,23 @@
     class="w-full cursor-not-allowed rounded-lg bg-indigo-500/50 px-4 py-2.5 text-sm font-medium text-white/60 sm:w-auto">
     + Find Jobs
   </button>
+</div>
+
+<div class="mb-6 flex flex-wrap gap-2">
+  @for (folder of folders; track folder.value) {
+    <button
+      type="button"
+      (click)="selectFolder(folder.value)"
+      class="rounded-lg border px-4 py-2 text-sm font-medium transition"
+      [class.border-indigo-500]="selectedFolder() === folder.value"
+      [class.bg-indigo-500/10]="selectedFolder() === folder.value"
+      [class.text-indigo-300]="selectedFolder() === folder.value"
+      [class.border-slate-700]="selectedFolder() !== folder.value"
+      [class.text-slate-400]="selectedFolder() !== folder.value"
+      [class.hover:bg-slate-800]="selectedFolder() !== folder.value">
+      {{ folder.label }}
+    </button>
+  }
 </div>
 
 <!-- Stats -->
@@ -45,7 +61,7 @@
 <div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60">
 
   <div class="flex flex-col gap-2 border-b border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-    <h2 class="font-medium text-white">Recent Vacancies</h2>
+    <h2 class="font-medium text-white">{{ selectedFolder() === 'INBOX' ? 'Inbox' : selectedFolder() === 'WATCHLIST' ? 'Watchlist' : 'Archive' }}</h2>
 
     <span class="text-xs text-slate-500">
       {{ pagination()?.total ?? 0 }} vacancies found

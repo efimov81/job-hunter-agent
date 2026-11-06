@@ -29,14 +29,16 @@ export type VacancyAnalysesResponse =
 export type VacancyAnalysisItem =
   VacancyAnalysesResponse['items'][number];
 
+export type VacancyFolder = 'INBOX' | 'WATCHLIST' | 'ARCHIVE';
+
 @Injectable({
   providedIn: 'root',
 })
 export class VacanciesApiService {
   private readonly api = inject(VacanciesService);
 
-  getVacancies(page = 1, limit = 20) {
-    return this.api.apiVacanciesGet({ page, limit });
+  getVacancies(page = 1, limit = 20, folder?: VacancyFolder) {
+    return this.api.apiVacanciesGet({ page, limit, folder });
   }
 
   getVacancy(id: string) {
@@ -49,5 +51,12 @@ export class VacanciesApiService {
 
   getVacancyAnalyses(id: string, page = 1, limit = 10) {
     return this.api.apiVacanciesIdAnalysesGet({ id, page, limit });
+  }
+
+  moveVacancy(id: string, folder: VacancyFolder) {
+    return this.api.apiVacanciesIdFolderPatch({
+      id,
+      body: { folder },
+    });
   }
 }

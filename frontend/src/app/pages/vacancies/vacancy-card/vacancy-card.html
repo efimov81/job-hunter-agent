@@ -48,9 +48,12 @@
     </div>
 
     @if (vacancy().id; as id) {
-    <a [routerLink]="['/vacancies', id]" class="text-sm font-medium text-indigo-400 transition hover:text-indigo-300">
+    <a [routerLink]="['/vacancies', id]" 
+       [queryParams]="{ folder: currentFolder() }"
+      class="text-sm font-medium text-indigo-400 transition hover:text-indigo-300">
       View details →
     </a>
+
 
     @if (vacancy().url) {
     <a [href]="vacancy().url" target="_blank" rel="noopener noreferrer"

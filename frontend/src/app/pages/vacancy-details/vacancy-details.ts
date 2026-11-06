@@ -1,7 +1,7 @@
 
 import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs';
@@ -9,6 +9,7 @@ import { catchError, finalize, switchMap } from 'rxjs';
 import {
   VacanciesApiService,
   VacancyDetails as Vacancy,
+  VacancyFolder,
 } from '../../core/api/vacancies-api.service';
 import { VacancyAnalysisHistory } from './vacancy-analysis-history/vacancy-analysis-history';
 
@@ -33,6 +34,19 @@ export class VacancyDetails {
   private currentId: string | null = null;
 
   readonly analysisHistory = viewChild(VacancyAnalysisHistory);
+
+  readonly returnFolder = (): VacancyFolder => {
+    const folder = this.route.snapshot.queryParamMap.get('folder');
+
+    return folder === 'WATCHLIST' || folder === 'ARCHIVE'
+      ? folder
+      : 'INBOX';
+  };
+
+  private readonly router = inject(Router);
+
+  readonly moving = signal(false);
+  readonly moveError = signal<string | null>(null);
 
   constructor() {
     this.route.paramMap
@@ -100,6 +114,34 @@ export class VacancyDetails {
             err instanceof Error
               ? err.message
               : 'Failed to analyze vacancy.',
+          );
+        },
+      });
+  }
+
+  moveToFolder(folder: VacancyFolder): void {
+    if (!this.currentId || this.moving()) {
+      return;
+    }
+
+    this.moving.set(true);
+    this.moveError.set(null);
+
+    this.api
+      .moveVacancy(this.currentId, folder)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.moving.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.router.navigate(['/vacancies'], {
+            queryParams: { folder },
+          });
+        },
+        error: (err: unknown) => {
+          this.moveError.set(
+            err instanceof Error ? err.message : 'Failed to move vacancy.',
           );
         },
       });

@@ -1,19 +1,10 @@
-
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, finalize } from 'rxjs';
+import { finalize } from 'rxjs';
 
-import { VacanciesApiService, VacanciesResponse, Vacancy } from '../../core/api/vacancies-api.service';
+import { VacanciesApiService, VacanciesResponse, Vacancy, VacancyFolder } from '../../core/api/vacancies-api.service';
 import { VacancyCard } from './vacancy-card/vacancy-card';
-
-// Берём типы непосредственно из generated API service.
-// type VacanciesResponse =
-//   ReturnType<VacanciesApiService['getVacancies']> extends Observable<infer T>
-//   ? T
-//   : never;
-
-// type Vacancy = VacanciesResponse['items'][number];
 
 @Component({
   selector: 'app-vacancies',
@@ -30,8 +21,32 @@ export class Vacancies {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
+  readonly selectedFolder = signal<VacancyFolder>('INBOX');
+
+  readonly folders: { value: VacancyFolder; label: string }[] = [
+    { value: 'INBOX', label: 'Inbox' },
+    { value: 'WATCHLIST', label: 'Watchlist' },
+    { value: 'ARCHIVE', label: 'Archive' },
+  ];
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
   constructor() {
-    this.loadVacancies();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const value = params.get('folder');
+
+        const folder: VacancyFolder =
+          value === 'WATCHLIST' || value === 'ARCHIVE'
+            ? value
+            : 'INBOX';
+
+        this.selectedFolder.set(folder);
+        this.pagination.set(null);
+        this.loadVacancies(1);
+      });
   }
 
   loadVacancies(page = 1): void {
@@ -39,7 +54,11 @@ export class Vacancies {
     this.error.set(null);
 
     this.api
-      .getVacancies(page, this.pagination()?.limit ?? 20)
+      .getVacancies(
+        page,
+        this.pagination()?.limit ?? 20,
+        this.selectedFolder(),
+      )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.loading.set(false))
@@ -73,5 +92,33 @@ export class Vacancies {
     if (pagination && pagination.page < pagination.totalPages) {
       this.loadVacancies(pagination.page + 1);
     }
+  }
+
+  selectFolder(folder: VacancyFolder): void {
+    if (this.selectedFolder() === folder) {
+      return;
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { folder },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  moveVacancy(id: string, folder: VacancyFolder): void {
+    this.api
+      .moveVacancy(id, folder)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.loadVacancies(this.pagination()?.page ?? 1);
+        },
+        error: (err: unknown) => {
+          this.error.set(
+            err instanceof Error ? err.message : 'Failed to move vacancy.',
+          );
+        },
+      });
   }
 }
