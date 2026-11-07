@@ -1,6 +1,7 @@
 import { searchHHVacancies } from "./jobs/search-collector.js";
 import { collectVacancyDetails } from "./jobs/details-collector.js";
 import { collectVacanciesForAnalysis } from "./jobs/analysis-collector.js";
+import { syncGmailEmails } from "./gmail/sync.js";
 import { createBoss } from "./queue/boss.js";
 
 import {
@@ -8,8 +9,10 @@ import {
   AnalyzeVacanciesJobData,
   COLLECT_VACANCIES_QUEUE,
   FETCH_VACANCY_DETAILS_QUEUE,
+  SYNC_GMAIL_QUEUE,
   type CollectVacanciesJobData,
   type FetchVacancyDetailsJobData,
+  type SyncGmailJobData,
 } from "./queue/tasks.js";
 
 async function main() {
@@ -20,6 +23,7 @@ async function main() {
   await boss.createQueue(COLLECT_VACANCIES_QUEUE);
   await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
   await boss.createQueue(ANALYZE_VACANCIES_QUEUE);
+  await boss.createQueue(SYNC_GMAIL_QUEUE);
 
   // Очередь 1: поиск вакансий.
   await boss.work<CollectVacanciesJobData>(
@@ -36,7 +40,6 @@ async function main() {
       console.log("[Worker] Поиск завершён:");
       console.log(JSON.stringify(result, null, 2));
 
-      // После поиска ставим отдельную задачу загрузки описаний.
       try {
         const detailsJobId = await boss.send(
           FETCH_VACANCY_DETAILS_QUEUE,
@@ -65,9 +68,6 @@ async function main() {
           "[Worker] Поиск завершён, но не удалось поставить загрузку описаний:",
           error,
         );
-
-        // Не выбрасываем ошибку: повторный поиск не нужен.
-        // Необработанные вакансии останутся в PostgreSQL.
       }
     },
   );
@@ -110,6 +110,19 @@ async function main() {
       const result = await collectVacanciesForAnalysis();
 
       console.log("[Worker] AI-анализ завершён:");
+      console.log(JSON.stringify(result, null, 2));
+    },
+  );
+
+  // Очередь 4: синхронизация Gmail.
+  await boss.work<SyncGmailJobData>(
+    SYNC_GMAIL_QUEUE,
+    async ([job]) => {
+      console.log(`[Worker] Синхронизация Gmail. Job ID: ${job.id}`);
+
+      const result = await syncGmailEmails();
+
+      console.log("[Worker] Синхронизация Gmail завершена:");
       console.log(JSON.stringify(result, null, 2));
     },
   );

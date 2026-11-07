@@ -1,6 +1,7 @@
 export const COLLECT_VACANCIES_QUEUE = "collect-vacancies";
 export const FETCH_VACANCY_DETAILS_QUEUE = "fetch-vacancy-details";
 export const ANALYZE_VACANCIES_QUEUE = "analyze-vacancies";
+export const SYNC_GMAIL_QUEUE = "sync-gmail";
 
 export interface CollectVacanciesJobData {
   queries: string[];
@@ -17,6 +18,8 @@ export interface FetchVacancyDetailsJobData {
 export interface AnalyzeVacanciesJobData {
   batchSize: number;
 }
+
+export interface SyncGmailJobData {}
 
 export const defaultCollectionOptions: CollectVacanciesJobData = {
   queries: [

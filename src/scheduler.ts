@@ -3,6 +3,7 @@ import {
   ANALYZE_VACANCIES_QUEUE,
   COLLECT_VACANCIES_QUEUE,
   FETCH_VACANCY_DETAILS_QUEUE,
+  SYNC_GMAIL_QUEUE,
   defaultAnalysisOptions,
   defaultCollectionOptions,
 } from "./queue/tasks.js";
@@ -15,10 +16,10 @@ async function main() {
   try {
     await boss.start();
 
-    // Создаём очереди, если их ещё нет.
     await boss.createQueue(COLLECT_VACANCIES_QUEUE);
     await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
     await boss.createQueue(ANALYZE_VACANCIES_QUEUE);
+    await boss.createQueue(SYNC_GMAIL_QUEUE);
 
     // Ежедневный сбор в 14:00 по Иркутску.
     await boss.schedule(
@@ -67,13 +68,7 @@ async function main() {
       },
     );
 
-    // Проверка необработанных вакансий каждый час.
-
-    // await boss.unschedule(
-    //   ANALYZE_VACANCIES_QUEUE,
-    //   "analysis-every-hour",
-    // );
-
+    // AI-анализ каждую минуту.
     await boss.schedule(
       ANALYZE_VACANCIES_QUEUE,
       "* * * * *",
@@ -86,12 +81,28 @@ async function main() {
       },
     );
 
+    // Синхронизация Gmail каждый час.
+    await boss.schedule(
+      SYNC_GMAIL_QUEUE,
+      "0 * * * *",
+      {},
+      {
+        tz: TIMEZONE,
+        key: "gmail-every-hour",
+        retryLimit: 2,
+        retryDelay: 60,
+        retryBackoff: true,
+        missed: "once",
+      },
+    );
+
     console.log("[Scheduler] Расписание зарегистрировано:");
 
     for (const queue of [
       COLLECT_VACANCIES_QUEUE,
       FETCH_VACANCY_DETAILS_QUEUE,
       ANALYZE_VACANCIES_QUEUE,
+      SYNC_GMAIL_QUEUE,
     ]) {
       const schedules = await boss.getSchedules(queue);
 

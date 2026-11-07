@@ -38,9 +38,15 @@ export class VacancyDetails {
   readonly returnFolder = (): VacancyFolder => {
     const folder = this.route.snapshot.queryParamMap.get('folder');
 
-    return folder === 'WATCHLIST' || folder === 'ARCHIVE'
-      ? folder
-      : 'INBOX';
+    const folders: VacancyFolder[] = [
+      'INBOX',
+      'WATCHLIST',
+      'INTERVIEWS',
+      'REJECTED',
+      'ARCHIVE',
+    ];
+
+    return folders.find((item) => item === folder) ?? 'INBOX';
   };
 
   private readonly router = inject(Router);
@@ -136,7 +142,7 @@ export class VacancyDetails {
       .subscribe({
         next: () => {
           this.router.navigate(['/vacancies'], {
-            queryParams: { folder },
+            queryParams: { folder: 'INBOX' },
           });
         },
         error: (err: unknown) => {

@@ -29,7 +29,7 @@ export type VacancyAnalysesResponse =
 export type VacancyAnalysisItem =
   VacancyAnalysesResponse['items'][number];
 
-export type VacancyFolder = 'INBOX' | 'WATCHLIST' | 'ARCHIVE';
+export type VacancyFolder = 'INBOX' | 'WATCHLIST' |'INTERVIEWS' | 'REJECTED' | 'ARCHIVE';
 
 @Injectable({
   providedIn: 'root',

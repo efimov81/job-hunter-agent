@@ -26,6 +26,8 @@ export class Vacancies {
   readonly folders: { value: VacancyFolder; label: string }[] = [
     { value: 'INBOX', label: 'Inbox' },
     { value: 'WATCHLIST', label: 'Watchlist' },
+    { value: 'INTERVIEWS', label: 'Interviews' },
+    { value: 'REJECTED', label: 'Rejected' },
     { value: 'ARCHIVE', label: 'Archive' },
   ];
 
@@ -38,10 +40,16 @@ export class Vacancies {
       .subscribe((params) => {
         const value = params.get('folder');
 
+        const validFolders: VacancyFolder[] = [
+          'INBOX',
+          'WATCHLIST',
+          'INTERVIEWS',
+          'REJECTED',
+          'ARCHIVE',
+        ];
+
         const folder: VacancyFolder =
-          value === 'WATCHLIST' || value === 'ARCHIVE'
-            ? value
-            : 'INBOX';
+          validFolders.find((item) => item === value) ?? 'INBOX';
 
         this.selectedFolder.set(folder);
         this.pagination.set(null);
@@ -120,5 +128,11 @@ export class Vacancies {
           );
         },
       });
+  }
+
+  folderLabel(): string {
+    return this.folders.find(
+      (folder) => folder.value === this.selectedFolder(),
+    )?.label ?? 'Inbox';
   }
 }
