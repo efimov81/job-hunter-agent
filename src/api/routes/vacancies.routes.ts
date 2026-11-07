@@ -175,7 +175,7 @@ const moveVacancyBodySchema = {
   properties: {
     folder: {
       type: "string",
-      enum: ["INBOX", "WATCHLIST", "ARCHIVE"],
+      enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"]
     },
   },
   required: ["folder"],
@@ -188,7 +188,7 @@ const moveVacancyResponseSchema = {
     id: { type: "string" },
     folder: {
       type: "string",
-      enum: ["INBOX", "WATCHLIST", "ARCHIVE"],
+      enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"]
     },
   },
   required: ["id", "folder"],
@@ -215,7 +215,7 @@ export async function vacanciesRoutes(app: FastifyInstance) {
             },
             folder: {
               type: "string",
-              enum: ["INBOX", "WATCHLIST", "ARCHIVE"],
+              enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"]
             },
           },
         },
@@ -368,7 +368,7 @@ export async function vacanciesRoutes(app: FastifyInstance) {
 
   app.patch<{
     Params: { id: string };
-    Body: { folder: "INBOX" | "WATCHLIST" | "ARCHIVE" };
+    Body: { folder: "INBOX" | "WATCHLIST" |"REJECTED" | "INTERVIEWS" | "ARCHIVE" };
   }>(
     "/api/vacancies/:id/folder",
     {

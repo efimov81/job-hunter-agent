@@ -406,7 +406,8 @@ export const ModelName = {
   HumanReview: 'HumanReview',
   Application: 'Application',
   ApplicationEvent: 'ApplicationEvent',
-  LlmProvider: 'LlmProvider'
+  LlmProvider: 'LlmProvider',
+  VacancyEmail: 'VacancyEmail'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -422,7 +423,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "vacancy" | "searchScenario" | "collectionRun" | "collectionResult" | "candidateProfileVersion" | "aiAnalysisRun" | "humanReview" | "application" | "applicationEvent" | "llmProvider"
+    modelProps: "vacancy" | "searchScenario" | "collectionRun" | "collectionResult" | "candidateProfileVersion" | "aiAnalysisRun" | "humanReview" | "application" | "applicationEvent" | "llmProvider" | "vacancyEmail"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1166,6 +1167,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VacancyEmail: {
+      payload: Prisma.$VacancyEmailPayload<ExtArgs>
+      fields: Prisma.VacancyEmailFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VacancyEmailFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VacancyEmailFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>
+        }
+        findFirst: {
+          args: Prisma.VacancyEmailFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VacancyEmailFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>
+        }
+        findMany: {
+          args: Prisma.VacancyEmailFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>[]
+        }
+        create: {
+          args: Prisma.VacancyEmailCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>
+        }
+        createMany: {
+          args: Prisma.VacancyEmailCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VacancyEmailCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>[]
+        }
+        delete: {
+          args: Prisma.VacancyEmailDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>
+        }
+        update: {
+          args: Prisma.VacancyEmailUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>
+        }
+        deleteMany: {
+          args: Prisma.VacancyEmailDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VacancyEmailUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VacancyEmailUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>[]
+        }
+        upsert: {
+          args: Prisma.VacancyEmailUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyEmailPayload>
+        }
+        aggregate: {
+          args: Prisma.VacancyEmailAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVacancyEmail>
+        }
+        groupBy: {
+          args: Prisma.VacancyEmailGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VacancyEmailGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VacancyEmailCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VacancyEmailCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1370,6 +1445,22 @@ export const LlmProviderScalarFieldEnum = {
 } as const
 
 export type LlmProviderScalarFieldEnum = (typeof LlmProviderScalarFieldEnum)[keyof typeof LlmProviderScalarFieldEnum]
+
+
+export const VacancyEmailScalarFieldEnum = {
+  id: 'id',
+  gmailMessageId: 'gmailMessageId',
+  sender: 'sender',
+  subject: 'subject',
+  receivedAt: 'receivedAt',
+  snippet: 'snippet',
+  text: 'text',
+  emailType: 'emailType',
+  vacancyId: 'vacancyId',
+  createdAt: 'createdAt'
+} as const
+
+export type VacancyEmailScalarFieldEnum = (typeof VacancyEmailScalarFieldEnum)[keyof typeof VacancyEmailScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1616,6 +1707,20 @@ export type ListEnumApplicationStatusFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
+ * Reference to a field of type 'VacancyEmailType'
+ */
+export type EnumVacancyEmailTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VacancyEmailType'>
+    
+
+
+/**
+ * Reference to a field of type 'VacancyEmailType[]'
+ */
+export type ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VacancyEmailType[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -1789,6 +1894,7 @@ export type GlobalOmitConfig = {
   application?: Prisma.ApplicationOmit
   applicationEvent?: Prisma.ApplicationEventOmit
   llmProvider?: Prisma.LlmProviderOmit
+  vacancyEmail?: Prisma.VacancyEmailOmit
 }
 
 /* Types for Logging */

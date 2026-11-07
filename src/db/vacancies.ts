@@ -15,6 +15,14 @@ export interface VacancyCard {
   matchedQueries: string[];
 }
 
+export type VacancyFolder =
+  | "INBOX"
+  | "WATCHLIST"
+  | "REJECTED"
+  | "INTERVIEWS"
+  | "ARCHIVE";
+
+
 interface VacancyDetails {
   title: string;
   company: string;
@@ -22,7 +30,6 @@ interface VacancyDetails {
   description: string;
 }
 
-export type VacancyFolder = "INBOX" | "WATCHLIST" | "ARCHIVE";
 
 /**
  * Преобразует дату публикации HH в Date.

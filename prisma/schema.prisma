@@ -60,7 +60,17 @@ enum VacancySource {
 enum VacancyFolder {
   INBOX
   WATCHLIST
+  REJECTED
+  INTERVIEWS
   ARCHIVE
+}
+
+enum VacancyEmailType {
+  UNKNOWN
+  EMPLOYER_MESSAGE
+  REJECTION
+  INTERVIEW
+  OTHER
 }
 
 model Vacancy {
@@ -93,6 +103,8 @@ model Vacancy {
   analyses          AiAnalysisRun[]
   reviews           HumanReview[]
   application       Application?
+
+  emails VacancyEmail[]
 
   @@unique([source, sourceId])
   @@index([collectionStatus, createdAt])
@@ -269,4 +281,25 @@ model LlmProvider {
   updatedAt DateTime @updatedAt
 
   @@index([enabled, priority])
+}
+
+model VacancyEmail {
+  id            String           @id @default(cuid())
+  gmailMessageId String          @unique
+
+  sender        String
+  subject       String?
+  receivedAt    DateTime?
+  snippet       String?
+  text          String?
+
+  emailType     VacancyEmailType @default(UNKNOWN)
+
+  vacancyId     String?
+  vacancy       Vacancy?         @relation(fields: [vacancyId], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime         @default(now())
+
+  @@index([vacancyId, receivedAt])
+  @@index([emailType, receivedAt])
 }

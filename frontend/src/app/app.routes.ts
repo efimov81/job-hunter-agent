@@ -33,6 +33,11 @@ export const routes: Routes = [
       import('./pages/history/history').then(m => m.History),
   },
   {
+    path: 'providers',
+    loadComponent: () =>
+      import('./pages/providers/providers').then(m => m.Providers),
+  },
+  {
     path: '**',
     redirectTo: 'vacancies',
   },

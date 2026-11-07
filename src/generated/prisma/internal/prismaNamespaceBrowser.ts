@@ -60,7 +60,8 @@ export const ModelName = {
   HumanReview: 'HumanReview',
   Application: 'Application',
   ApplicationEvent: 'ApplicationEvent',
-  LlmProvider: 'LlmProvider'
+  LlmProvider: 'LlmProvider',
+  VacancyEmail: 'VacancyEmail'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -244,6 +245,22 @@ export const LlmProviderScalarFieldEnum = {
 } as const
 
 export type LlmProviderScalarFieldEnum = (typeof LlmProviderScalarFieldEnum)[keyof typeof LlmProviderScalarFieldEnum]
+
+
+export const VacancyEmailScalarFieldEnum = {
+  id: 'id',
+  gmailMessageId: 'gmailMessageId',
+  sender: 'sender',
+  subject: 'subject',
+  receivedAt: 'receivedAt',
+  snippet: 'snippet',
+  text: 'text',
+  emailType: 'emailType',
+  vacancyId: 'vacancyId',
+  createdAt: 'createdAt'
+} as const
+
+export type VacancyEmailScalarFieldEnum = (typeof VacancyEmailScalarFieldEnum)[keyof typeof VacancyEmailScalarFieldEnum]
 
 
 export const SortOrder = {

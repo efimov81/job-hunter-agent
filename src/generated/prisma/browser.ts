@@ -67,3 +67,8 @@ export type ApplicationEvent = Prisma.ApplicationEventModel
  * 
  */
 export type LlmProvider = Prisma.LlmProviderModel
+/**
+ * Model VacancyEmail
+ * 
+ */
+export type VacancyEmail = Prisma.VacancyEmailModel

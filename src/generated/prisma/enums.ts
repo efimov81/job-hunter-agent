@@ -79,7 +79,20 @@ export type VacancySource = (typeof VacancySource)[keyof typeof VacancySource]
 export const VacancyFolder = {
   INBOX: 'INBOX',
   WATCHLIST: 'WATCHLIST',
+  REJECTED: 'REJECTED',
+  INTERVIEWS: 'INTERVIEWS',
   ARCHIVE: 'ARCHIVE'
 } as const
 
 export type VacancyFolder = (typeof VacancyFolder)[keyof typeof VacancyFolder]
+
+
+export const VacancyEmailType = {
+  UNKNOWN: 'UNKNOWN',
+  EMPLOYER_MESSAGE: 'EMPLOYER_MESSAGE',
+  REJECTION: 'REJECTION',
+  INTERVIEW: 'INTERVIEW',
+  OTHER: 'OTHER'
+} as const
+
+export type VacancyEmailType = (typeof VacancyEmailType)[keyof typeof VacancyEmailType]

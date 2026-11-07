@@ -484,6 +484,23 @@ export type EnumApplicationStatusNullableWithAggregatesFilter<$PrismaModel = nev
   _max?: Prisma.NestedEnumApplicationStatusNullableFilter<$PrismaModel>
 }
 
+export type EnumVacancyEmailTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyEmailType | Prisma.EnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyEmailTypeFilter<$PrismaModel> | $Enums.VacancyEmailType
+}
+
+export type EnumVacancyEmailTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyEmailType | Prisma.EnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyEmailTypeWithAggregatesFilter<$PrismaModel> | $Enums.VacancyEmailType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVacancyEmailTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVacancyEmailTypeFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -911,6 +928,23 @@ export type NestedEnumApplicationStatusNullableWithAggregatesFilter<$PrismaModel
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumApplicationStatusNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumApplicationStatusNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumVacancyEmailTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyEmailType | Prisma.EnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyEmailTypeFilter<$PrismaModel> | $Enums.VacancyEmailType
+}
+
+export type NestedEnumVacancyEmailTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VacancyEmailType | Prisma.EnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VacancyEmailType[] | Prisma.ListEnumVacancyEmailTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVacancyEmailTypeWithAggregatesFilter<$PrismaModel> | $Enums.VacancyEmailType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVacancyEmailTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVacancyEmailTypeFilter<$PrismaModel>
 }
 
 
