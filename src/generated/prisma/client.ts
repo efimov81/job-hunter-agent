@@ -96,3 +96,13 @@ export type LlmProvider = Prisma.LlmProviderModel
  * 
  */
 export type VacancyEmail = Prisma.VacancyEmailModel
+/**
+ * Model Tag
+ * 
+ */
+export type Tag = Prisma.TagModel
+/**
+ * Model VacancyTag
+ * 
+ */
+export type VacancyTag = Prisma.VacancyTagModel

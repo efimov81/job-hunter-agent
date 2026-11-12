@@ -12,7 +12,10 @@ import { VacancyFolder } from "../../generated/prisma/enums.js";
 interface VacanciesQuery {
   page?: string;
   limit?: string;
-  folder: VacancyFolder;
+  folder?: VacancyFolder;
+  tagIds?: string;
+  tagMode?: "OR" | "AND";
+  untagged?: string;
 }
 
 const errorSchema = {
@@ -61,17 +64,32 @@ const vacancyAnalysisListItemSchema = {
   properties: vacancyAnalysisProperties,
 } as const;
 
-
 const vacancyListItemSchema = {
   type: "object",
   properties: {
     id: { type: "string" },
+    sourceId: { type: "string" },
     title: { type: "string" },
     company: { type: ["string", "null"] },
     url: { type: "string" },
+    salary: { type: ["string", "null"] },
     area: { type: ["string", "null"] },
+    workFormat: { type: ["string", "null"] },
     publishedAt: { type: ["string", "null"], format: "date-time" },
     collectionStatus: { type: "string" },
+    folder: { type: "string" },
+    tags: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          name: { type: "string" },
+          color: { type: ["string", "null"] },
+        },
+        required: ["id", "name", "color"],
+      },
+    },
     latestAnalysis: {
       type: ["object", "null"],
       properties: {
@@ -136,10 +154,21 @@ const vacancyDetailsSchema = {
     publishedAt: { type: ["string", "null"], format: "date-time" },
     description: { type: ["string", "null"] },
     collectionStatus: { type: "string" },
+    tags: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          name: { type: "string" },
+          color: { type: ["string", "null"] },
+        },
+        required: ["id", "name"],
+      },
+    },
   },
   required: ["id"],
 } as const;
-
 
 const vacancyAnalysesResponseSchema = {
   type: "object",
@@ -175,7 +204,7 @@ const moveVacancyBodySchema = {
   properties: {
     folder: {
       type: "string",
-      enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"]
+      enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"],
     },
   },
   required: ["folder"],
@@ -188,7 +217,7 @@ const moveVacancyResponseSchema = {
     id: { type: "string" },
     folder: {
       type: "string",
-      enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"]
+      enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"],
     },
   },
   required: ["id", "folder"],
@@ -215,7 +244,19 @@ export async function vacanciesRoutes(app: FastifyInstance) {
             },
             folder: {
               type: "string",
-              enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"]
+              enum: ["INBOX", "WATCHLIST", "REJECTED", "INTERVIEWS", "ARCHIVE"],
+            },
+            tagIds: {
+              type: "string",
+              description: "Comma-separated tag IDs",
+            },
+            tagMode: {
+              type: "string",
+              enum: ["OR", "AND"],
+            },
+            untagged: {
+              type: "string",
+              enum: ["true", "false"],
             },
           },
         },
@@ -242,7 +283,16 @@ export async function vacanciesRoutes(app: FastifyInstance) {
         });
       }
 
-      return getVacancies(page, limit, folder);
+      const tagIds = request.query.tagIds
+        ?.split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
+
+      return getVacancies(page, limit, folder, {
+        tagIds,
+        tagMode: request.query.tagMode,
+        untagged: request.query.untagged === "true",
+      });
     },
   );
 
@@ -368,7 +418,9 @@ export async function vacanciesRoutes(app: FastifyInstance) {
 
   app.patch<{
     Params: { id: string };
-    Body: { folder: "INBOX" | "WATCHLIST" |"REJECTED" | "INTERVIEWS" | "ARCHIVE" };
+    Body: {
+      folder: "INBOX" | "WATCHLIST" | "REJECTED" | "INTERVIEWS" | "ARCHIVE";
+    };
   }>(
     "/api/vacancies/:id/folder",
     {

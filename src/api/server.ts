@@ -20,6 +20,7 @@ import { searchScenariosRoutes } from "./routes/search-scenarios.routes.js";
 import { collectionsRoutes } from "./routes/collections.routes.js";
 import { llmProvidersRoutes } from "./routes/llm-providers.routes.js";
 import { emailsRoutes } from "./routes/emails.routes.js";
+import { tagsRoutes } from "./routes/tags.routes.js";
 
 const app = Fastify({
   logger: true,
@@ -79,6 +80,7 @@ async function start() {
     await app.register(collectionsRoutes);
     await app.register(llmProvidersRoutes);
     await app.register(emailsRoutes);
+    await app.register(tagsRoutes);
 
     const port = Number(process.env.API_PORT ?? 3000);
 

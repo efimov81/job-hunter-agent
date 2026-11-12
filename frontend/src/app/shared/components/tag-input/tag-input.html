@@ -1,0 +1,67 @@
+<div class="tag-input">
+  <div class="tag-list">
+    @for (tag of currentTags; track tag.id) {
+      <span
+        class="tag-chip"
+        [style.backgroundColor]="tag.color || '#374151'"
+      >
+        {{ tag.name }}
+
+        @if (editable) {
+          <button
+            type="button"
+            class="tag-remove"
+            (click)="removeTag(tag)"
+            [attr.aria-label]="'Remove ' + tag.name"
+          >
+            &times;
+          </button>
+        }
+      </span>
+    }
+
+    @if (editable) {
+      <input
+        type="text"
+        class="tag-search"
+        placeholder="+ Add tag"
+        [value]="query"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+      />
+    }
+  </div>
+
+  @if (editable && query.trim() && (filteredTags.length > 0 || canCreate)) {
+    <div class="tag-dropdown">
+      @for (tag of filteredTags; track tag.id) {
+        <button
+          type="button"
+          class="tag-option"
+          (click)="selectTag(tag)"
+        >
+          <span
+            class="tag-color"
+            [style.backgroundColor]="tag.color || '#6b7280'"
+          ></span>
+          {{ tag.name }}
+        </button>
+      }
+
+      @if (canCreate) {
+        <button
+          type="button"
+          class="tag-option create-option"
+          (click)="createTag()"
+        >
+          <span>+</span>
+          Create "{{ query.trim() }}"
+        </button>
+      }
+    </div>
+  }
+
+  @if (error) {
+    <p class="mt-1 text-xs text-red-400">{{ error }}</p>
+  }
+</div>

@@ -3,7 +3,10 @@ export const FETCH_VACANCY_DETAILS_QUEUE = "fetch-vacancy-details";
 export const ANALYZE_VACANCIES_QUEUE = "analyze-vacancies";
 export const SYNC_GMAIL_QUEUE = "sync-gmail";
 
+export type VacancySource = "HH" | "RABOTA_RU";
+
 export interface CollectVacanciesJobData {
+  source?: VacancySource;
   queries: string[];
   perQuery: number;
   detailsLimit: number;

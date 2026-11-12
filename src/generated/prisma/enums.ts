@@ -70,7 +70,8 @@ export type ApplicationStatus = (typeof ApplicationStatus)[keyof typeof Applicat
 
 
 export const VacancySource = {
-  HH: 'HH'
+  HH: 'HH',
+  RABOTA_RU: 'RABOTA_RU'
 } as const
 
 export type VacancySource = (typeof VacancySource)[keyof typeof VacancySource]

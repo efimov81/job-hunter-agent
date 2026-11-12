@@ -48,8 +48,7 @@
     </div>
 
     @if (vacancy().id; as id) {
-    <a [routerLink]="['/vacancies', id]" 
-       [queryParams]="{ folder: currentFolder() }"
+    <a [routerLink]="['/vacancies', id]" [queryParams]="{ folder: currentFolder() }"
       class="text-sm font-medium text-indigo-400 transition hover:text-indigo-300">
       View details →
     </a>
@@ -63,5 +62,9 @@
     }
     }
 
+
+  </div>
+  <div class="mt-4">
+    <app-tag-input [selectedTags]="vacancy().tags ?? []" />
   </div>
 </article>

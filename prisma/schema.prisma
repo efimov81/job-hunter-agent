@@ -55,6 +55,7 @@ enum ApplicationStatus {
 
 enum VacancySource {
   HH
+  RABOTA_RU
 }
 
 enum VacancyFolder {
@@ -105,6 +106,7 @@ model Vacancy {
   application       Application?
 
   emails VacancyEmail[]
+  tags VacancyTag[]
 
   @@unique([source, sourceId])
   @@index([collectionStatus, createdAt])
@@ -302,4 +304,28 @@ model VacancyEmail {
 
   @@index([vacancyId, receivedAt])
   @@index([emailType, receivedAt])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  color     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vacancies VacancyTag[]
+}
+
+model VacancyTag {
+  vacancyId String
+  tagId     String
+
+  createdAt DateTime @default(now())
+
+  vacancy Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([vacancyId, tagId])
+  @@index([tagId])
 }

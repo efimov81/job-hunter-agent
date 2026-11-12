@@ -124,6 +124,11 @@
     </div>
   </details>
 
+  <section class="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+    Tags
+    <app-tag-input [selectedTags]="vacancy()?.tags ?? []" [vacancyId]="vacancy()?.id" [editable]="true" />
+  </section>
+
   <!-- Folder actions -->
   <section class="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
     <h2 class="font-medium text-white">Move vacancy</h2>

@@ -12,10 +12,11 @@ import {
   VacancyFolder,
 } from '../../core/api/services/vacancies-api.service';
 import { VacancyAnalysisHistory } from './vacancy-analysis-history/vacancy-analysis-history';
+import { TagInput } from '../../shared/components/tag-input/tag-input';
 
 @Component({
   selector: 'app-vacancy-details',
-  imports: [DatePipe, RouterLink, VacancyAnalysisHistory],
+  imports: [DatePipe, RouterLink, VacancyAnalysisHistory, TagInput],
   templateUrl: './vacancy-details.html',
 })
 export class VacancyDetails {

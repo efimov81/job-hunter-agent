@@ -407,7 +407,9 @@ export const ModelName = {
   Application: 'Application',
   ApplicationEvent: 'ApplicationEvent',
   LlmProvider: 'LlmProvider',
-  VacancyEmail: 'VacancyEmail'
+  VacancyEmail: 'VacancyEmail',
+  Tag: 'Tag',
+  VacancyTag: 'VacancyTag'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -423,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "vacancy" | "searchScenario" | "collectionRun" | "collectionResult" | "candidateProfileVersion" | "aiAnalysisRun" | "humanReview" | "application" | "applicationEvent" | "llmProvider" | "vacancyEmail"
+    modelProps: "vacancy" | "searchScenario" | "collectionRun" | "collectionResult" | "candidateProfileVersion" | "aiAnalysisRun" | "humanReview" | "application" | "applicationEvent" | "llmProvider" | "vacancyEmail" | "tag" | "vacancyTag"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1241,6 +1243,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Tag: {
+      payload: Prisma.$TagPayload<ExtArgs>
+      fields: Prisma.TagFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TagFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TagFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>
+        }
+        findFirst: {
+          args: Prisma.TagFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TagFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>
+        }
+        findMany: {
+          args: Prisma.TagFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>[]
+        }
+        create: {
+          args: Prisma.TagCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>
+        }
+        createMany: {
+          args: Prisma.TagCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TagCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>[]
+        }
+        delete: {
+          args: Prisma.TagDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>
+        }
+        update: {
+          args: Prisma.TagUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>
+        }
+        deleteMany: {
+          args: Prisma.TagDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TagUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TagUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>[]
+        }
+        upsert: {
+          args: Prisma.TagUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TagPayload>
+        }
+        aggregate: {
+          args: Prisma.TagAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTag>
+        }
+        groupBy: {
+          args: Prisma.TagGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TagGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TagCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TagCountAggregateOutputType> | number
+        }
+      }
+    }
+    VacancyTag: {
+      payload: Prisma.$VacancyTagPayload<ExtArgs>
+      fields: Prisma.VacancyTagFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VacancyTagFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VacancyTagFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>
+        }
+        findFirst: {
+          args: Prisma.VacancyTagFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VacancyTagFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>
+        }
+        findMany: {
+          args: Prisma.VacancyTagFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>[]
+        }
+        create: {
+          args: Prisma.VacancyTagCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>
+        }
+        createMany: {
+          args: Prisma.VacancyTagCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VacancyTagCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>[]
+        }
+        delete: {
+          args: Prisma.VacancyTagDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>
+        }
+        update: {
+          args: Prisma.VacancyTagUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>
+        }
+        deleteMany: {
+          args: Prisma.VacancyTagDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VacancyTagUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VacancyTagUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>[]
+        }
+        upsert: {
+          args: Prisma.VacancyTagUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VacancyTagPayload>
+        }
+        aggregate: {
+          args: Prisma.VacancyTagAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVacancyTag>
+        }
+        groupBy: {
+          args: Prisma.VacancyTagGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VacancyTagGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VacancyTagCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VacancyTagCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1461,6 +1611,26 @@ export const VacancyEmailScalarFieldEnum = {
 } as const
 
 export type VacancyEmailScalarFieldEnum = (typeof VacancyEmailScalarFieldEnum)[keyof typeof VacancyEmailScalarFieldEnum]
+
+
+export const TagScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  color: 'color',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagScalarFieldEnum]
+
+
+export const VacancyTagScalarFieldEnum = {
+  vacancyId: 'vacancyId',
+  tagId: 'tagId',
+  createdAt: 'createdAt'
+} as const
+
+export type VacancyTagScalarFieldEnum = (typeof VacancyTagScalarFieldEnum)[keyof typeof VacancyTagScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1895,6 +2065,8 @@ export type GlobalOmitConfig = {
   applicationEvent?: Prisma.ApplicationEventOmit
   llmProvider?: Prisma.LlmProviderOmit
   vacancyEmail?: Prisma.VacancyEmailOmit
+  tag?: Prisma.TagOmit
+  vacancyTag?: Prisma.VacancyTagOmit
 }
 
 /* Types for Logging */

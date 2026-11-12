@@ -2,11 +2,15 @@ import { Component, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { Vacancy, VacancyFolder } from '../../../core/api/services/vacancies-api.service';
+import {
+  Vacancy,
+  VacancyFolder,
+} from '../../../core/api/services/vacancies-api.service';
+import { TagInput } from '../../../shared/components/tag-input/tag-input';
 
 @Component({
   selector: 'app-vacancy-card',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, TagInput],
   templateUrl: './vacancy-card.html',
 })
 export class VacancyCard {
@@ -21,5 +25,4 @@ export class VacancyCard {
       ? folder
       : 'INBOX';
   };
-
 }

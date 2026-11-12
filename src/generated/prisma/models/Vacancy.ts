@@ -307,6 +307,7 @@ export type VacancyWhereInput = {
   reviews?: Prisma.HumanReviewListRelationFilter
   application?: Prisma.XOR<Prisma.ApplicationNullableScalarRelationFilter, Prisma.ApplicationWhereInput> | null
   emails?: Prisma.VacancyEmailListRelationFilter
+  tags?: Prisma.VacancyTagListRelationFilter
 }
 
 export type VacancyOrderByWithRelationInput = {
@@ -335,6 +336,7 @@ export type VacancyOrderByWithRelationInput = {
   reviews?: Prisma.HumanReviewOrderByRelationAggregateInput
   application?: Prisma.ApplicationOrderByWithRelationInput
   emails?: Prisma.VacancyEmailOrderByRelationAggregateInput
+  tags?: Prisma.VacancyTagOrderByRelationAggregateInput
 }
 
 export type VacancyWhereUniqueInput = Prisma.AtLeast<{
@@ -367,6 +369,7 @@ export type VacancyWhereUniqueInput = Prisma.AtLeast<{
   reviews?: Prisma.HumanReviewListRelationFilter
   application?: Prisma.XOR<Prisma.ApplicationNullableScalarRelationFilter, Prisma.ApplicationWhereInput> | null
   emails?: Prisma.VacancyEmailListRelationFilter
+  tags?: Prisma.VacancyTagListRelationFilter
 }, "id" | "url" | "source_sourceId">
 
 export type VacancyOrderByWithAggregationInput = {
@@ -447,6 +450,7 @@ export type VacancyCreateInput = {
   reviews?: Prisma.HumanReviewCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyUncheckedCreateInput = {
@@ -475,6 +479,7 @@ export type VacancyUncheckedCreateInput = {
   reviews?: Prisma.HumanReviewUncheckedCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationUncheckedCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailUncheckedCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagUncheckedCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyUpdateInput = {
@@ -503,6 +508,7 @@ export type VacancyUpdateInput = {
   reviews?: Prisma.HumanReviewUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyUncheckedUpdateInput = {
@@ -531,6 +537,7 @@ export type VacancyUncheckedUpdateInput = {
   reviews?: Prisma.HumanReviewUncheckedUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUncheckedUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUncheckedUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUncheckedUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyCreateManyInput = {
@@ -786,6 +793,20 @@ export type VacancyUpdateOneWithoutEmailsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VacancyUpdateToOneWithWhereWithoutEmailsInput, Prisma.VacancyUpdateWithoutEmailsInput>, Prisma.VacancyUncheckedUpdateWithoutEmailsInput>
 }
 
+export type VacancyCreateNestedOneWithoutTagsInput = {
+  create?: Prisma.XOR<Prisma.VacancyCreateWithoutTagsInput, Prisma.VacancyUncheckedCreateWithoutTagsInput>
+  connectOrCreate?: Prisma.VacancyCreateOrConnectWithoutTagsInput
+  connect?: Prisma.VacancyWhereUniqueInput
+}
+
+export type VacancyUpdateOneRequiredWithoutTagsNestedInput = {
+  create?: Prisma.XOR<Prisma.VacancyCreateWithoutTagsInput, Prisma.VacancyUncheckedCreateWithoutTagsInput>
+  connectOrCreate?: Prisma.VacancyCreateOrConnectWithoutTagsInput
+  upsert?: Prisma.VacancyUpsertWithoutTagsInput
+  connect?: Prisma.VacancyWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VacancyUpdateToOneWithWhereWithoutTagsInput, Prisma.VacancyUpdateWithoutTagsInput>, Prisma.VacancyUncheckedUpdateWithoutTagsInput>
+}
+
 export type VacancyCreateWithoutCollectionResultsInput = {
   id?: string
   source?: $Enums.VacancySource
@@ -811,6 +832,7 @@ export type VacancyCreateWithoutCollectionResultsInput = {
   reviews?: Prisma.HumanReviewCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyUncheckedCreateWithoutCollectionResultsInput = {
@@ -838,6 +860,7 @@ export type VacancyUncheckedCreateWithoutCollectionResultsInput = {
   reviews?: Prisma.HumanReviewUncheckedCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationUncheckedCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailUncheckedCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagUncheckedCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyCreateOrConnectWithoutCollectionResultsInput = {
@@ -881,6 +904,7 @@ export type VacancyUpdateWithoutCollectionResultsInput = {
   reviews?: Prisma.HumanReviewUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyUncheckedUpdateWithoutCollectionResultsInput = {
@@ -908,6 +932,7 @@ export type VacancyUncheckedUpdateWithoutCollectionResultsInput = {
   reviews?: Prisma.HumanReviewUncheckedUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUncheckedUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUncheckedUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUncheckedUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyCreateWithoutAnalysesInput = {
@@ -935,6 +960,7 @@ export type VacancyCreateWithoutAnalysesInput = {
   reviews?: Prisma.HumanReviewCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyUncheckedCreateWithoutAnalysesInput = {
@@ -962,6 +988,7 @@ export type VacancyUncheckedCreateWithoutAnalysesInput = {
   reviews?: Prisma.HumanReviewUncheckedCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationUncheckedCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailUncheckedCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagUncheckedCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyCreateOrConnectWithoutAnalysesInput = {
@@ -1005,6 +1032,7 @@ export type VacancyUpdateWithoutAnalysesInput = {
   reviews?: Prisma.HumanReviewUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyUncheckedUpdateWithoutAnalysesInput = {
@@ -1032,6 +1060,7 @@ export type VacancyUncheckedUpdateWithoutAnalysesInput = {
   reviews?: Prisma.HumanReviewUncheckedUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUncheckedUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUncheckedUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUncheckedUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyCreateWithoutReviewsInput = {
@@ -1059,6 +1088,7 @@ export type VacancyCreateWithoutReviewsInput = {
   analyses?: Prisma.AiAnalysisRunCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyUncheckedCreateWithoutReviewsInput = {
@@ -1086,6 +1116,7 @@ export type VacancyUncheckedCreateWithoutReviewsInput = {
   analyses?: Prisma.AiAnalysisRunUncheckedCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationUncheckedCreateNestedOneWithoutVacancyInput
   emails?: Prisma.VacancyEmailUncheckedCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagUncheckedCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyCreateOrConnectWithoutReviewsInput = {
@@ -1129,6 +1160,7 @@ export type VacancyUpdateWithoutReviewsInput = {
   analyses?: Prisma.AiAnalysisRunUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyUncheckedUpdateWithoutReviewsInput = {
@@ -1156,6 +1188,7 @@ export type VacancyUncheckedUpdateWithoutReviewsInput = {
   analyses?: Prisma.AiAnalysisRunUncheckedUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUncheckedUpdateOneWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUncheckedUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUncheckedUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyCreateWithoutApplicationInput = {
@@ -1183,6 +1216,7 @@ export type VacancyCreateWithoutApplicationInput = {
   analyses?: Prisma.AiAnalysisRunCreateNestedManyWithoutVacancyInput
   reviews?: Prisma.HumanReviewCreateNestedManyWithoutVacancyInput
   emails?: Prisma.VacancyEmailCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyUncheckedCreateWithoutApplicationInput = {
@@ -1210,6 +1244,7 @@ export type VacancyUncheckedCreateWithoutApplicationInput = {
   analyses?: Prisma.AiAnalysisRunUncheckedCreateNestedManyWithoutVacancyInput
   reviews?: Prisma.HumanReviewUncheckedCreateNestedManyWithoutVacancyInput
   emails?: Prisma.VacancyEmailUncheckedCreateNestedManyWithoutVacancyInput
+  tags?: Prisma.VacancyTagUncheckedCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyCreateOrConnectWithoutApplicationInput = {
@@ -1253,6 +1288,7 @@ export type VacancyUpdateWithoutApplicationInput = {
   analyses?: Prisma.AiAnalysisRunUpdateManyWithoutVacancyNestedInput
   reviews?: Prisma.HumanReviewUpdateManyWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyUncheckedUpdateWithoutApplicationInput = {
@@ -1280,6 +1316,7 @@ export type VacancyUncheckedUpdateWithoutApplicationInput = {
   analyses?: Prisma.AiAnalysisRunUncheckedUpdateManyWithoutVacancyNestedInput
   reviews?: Prisma.HumanReviewUncheckedUpdateManyWithoutVacancyNestedInput
   emails?: Prisma.VacancyEmailUncheckedUpdateManyWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUncheckedUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyCreateWithoutEmailsInput = {
@@ -1307,6 +1344,7 @@ export type VacancyCreateWithoutEmailsInput = {
   analyses?: Prisma.AiAnalysisRunCreateNestedManyWithoutVacancyInput
   reviews?: Prisma.HumanReviewCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationCreateNestedOneWithoutVacancyInput
+  tags?: Prisma.VacancyTagCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyUncheckedCreateWithoutEmailsInput = {
@@ -1334,6 +1372,7 @@ export type VacancyUncheckedCreateWithoutEmailsInput = {
   analyses?: Prisma.AiAnalysisRunUncheckedCreateNestedManyWithoutVacancyInput
   reviews?: Prisma.HumanReviewUncheckedCreateNestedManyWithoutVacancyInput
   application?: Prisma.ApplicationUncheckedCreateNestedOneWithoutVacancyInput
+  tags?: Prisma.VacancyTagUncheckedCreateNestedManyWithoutVacancyInput
 }
 
 export type VacancyCreateOrConnectWithoutEmailsInput = {
@@ -1377,6 +1416,7 @@ export type VacancyUpdateWithoutEmailsInput = {
   analyses?: Prisma.AiAnalysisRunUpdateManyWithoutVacancyNestedInput
   reviews?: Prisma.HumanReviewUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUpdateOneWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUpdateManyWithoutVacancyNestedInput
 }
 
 export type VacancyUncheckedUpdateWithoutEmailsInput = {
@@ -1404,6 +1444,135 @@ export type VacancyUncheckedUpdateWithoutEmailsInput = {
   analyses?: Prisma.AiAnalysisRunUncheckedUpdateManyWithoutVacancyNestedInput
   reviews?: Prisma.HumanReviewUncheckedUpdateManyWithoutVacancyNestedInput
   application?: Prisma.ApplicationUncheckedUpdateOneWithoutVacancyNestedInput
+  tags?: Prisma.VacancyTagUncheckedUpdateManyWithoutVacancyNestedInput
+}
+
+export type VacancyCreateWithoutTagsInput = {
+  id?: string
+  source?: $Enums.VacancySource
+  sourceId: string
+  url: string
+  title: string
+  company?: string | null
+  salary?: string | null
+  area?: string | null
+  workFormat?: string | null
+  publishedAt?: Date | string | null
+  requirement?: string | null
+  responsibility?: string | null
+  cardText?: string | null
+  description?: string | null
+  collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
+  descriptionFetchedAt?: Date | string | null
+  lastFetchError?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  collectionResults?: Prisma.CollectionResultCreateNestedManyWithoutVacancyInput
+  analyses?: Prisma.AiAnalysisRunCreateNestedManyWithoutVacancyInput
+  reviews?: Prisma.HumanReviewCreateNestedManyWithoutVacancyInput
+  application?: Prisma.ApplicationCreateNestedOneWithoutVacancyInput
+  emails?: Prisma.VacancyEmailCreateNestedManyWithoutVacancyInput
+}
+
+export type VacancyUncheckedCreateWithoutTagsInput = {
+  id?: string
+  source?: $Enums.VacancySource
+  sourceId: string
+  url: string
+  title: string
+  company?: string | null
+  salary?: string | null
+  area?: string | null
+  workFormat?: string | null
+  publishedAt?: Date | string | null
+  requirement?: string | null
+  responsibility?: string | null
+  cardText?: string | null
+  description?: string | null
+  collectionStatus?: $Enums.CollectionStatus
+  folder?: $Enums.VacancyFolder
+  descriptionFetchedAt?: Date | string | null
+  lastFetchError?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  collectionResults?: Prisma.CollectionResultUncheckedCreateNestedManyWithoutVacancyInput
+  analyses?: Prisma.AiAnalysisRunUncheckedCreateNestedManyWithoutVacancyInput
+  reviews?: Prisma.HumanReviewUncheckedCreateNestedManyWithoutVacancyInput
+  application?: Prisma.ApplicationUncheckedCreateNestedOneWithoutVacancyInput
+  emails?: Prisma.VacancyEmailUncheckedCreateNestedManyWithoutVacancyInput
+}
+
+export type VacancyCreateOrConnectWithoutTagsInput = {
+  where: Prisma.VacancyWhereUniqueInput
+  create: Prisma.XOR<Prisma.VacancyCreateWithoutTagsInput, Prisma.VacancyUncheckedCreateWithoutTagsInput>
+}
+
+export type VacancyUpsertWithoutTagsInput = {
+  update: Prisma.XOR<Prisma.VacancyUpdateWithoutTagsInput, Prisma.VacancyUncheckedUpdateWithoutTagsInput>
+  create: Prisma.XOR<Prisma.VacancyCreateWithoutTagsInput, Prisma.VacancyUncheckedCreateWithoutTagsInput>
+  where?: Prisma.VacancyWhereInput
+}
+
+export type VacancyUpdateToOneWithWhereWithoutTagsInput = {
+  where?: Prisma.VacancyWhereInput
+  data: Prisma.XOR<Prisma.VacancyUpdateWithoutTagsInput, Prisma.VacancyUncheckedUpdateWithoutTagsInput>
+}
+
+export type VacancyUpdateWithoutTagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumVacancySourceFieldUpdateOperationsInput | $Enums.VacancySource
+  sourceId?: Prisma.StringFieldUpdateOperationsInput | string
+  url?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  company?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  area?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  responsibility?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
+  descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionResults?: Prisma.CollectionResultUpdateManyWithoutVacancyNestedInput
+  analyses?: Prisma.AiAnalysisRunUpdateManyWithoutVacancyNestedInput
+  reviews?: Prisma.HumanReviewUpdateManyWithoutVacancyNestedInput
+  application?: Prisma.ApplicationUpdateOneWithoutVacancyNestedInput
+  emails?: Prisma.VacancyEmailUpdateManyWithoutVacancyNestedInput
+}
+
+export type VacancyUncheckedUpdateWithoutTagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumVacancySourceFieldUpdateOperationsInput | $Enums.VacancySource
+  sourceId?: Prisma.StringFieldUpdateOperationsInput | string
+  url?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  company?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  area?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requirement?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  responsibility?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cardText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  collectionStatus?: Prisma.EnumCollectionStatusFieldUpdateOperationsInput | $Enums.CollectionStatus
+  folder?: Prisma.EnumVacancyFolderFieldUpdateOperationsInput | $Enums.VacancyFolder
+  descriptionFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastFetchError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  collectionResults?: Prisma.CollectionResultUncheckedUpdateManyWithoutVacancyNestedInput
+  analyses?: Prisma.AiAnalysisRunUncheckedUpdateManyWithoutVacancyNestedInput
+  reviews?: Prisma.HumanReviewUncheckedUpdateManyWithoutVacancyNestedInput
+  application?: Prisma.ApplicationUncheckedUpdateOneWithoutVacancyNestedInput
+  emails?: Prisma.VacancyEmailUncheckedUpdateManyWithoutVacancyNestedInput
 }
 
 
@@ -1416,6 +1585,7 @@ export type VacancyCountOutputType = {
   analyses: number
   reviews: number
   emails: number
+  tags: number
 }
 
 export type VacancyCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1423,6 +1593,7 @@ export type VacancyCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   analyses?: boolean | VacancyCountOutputTypeCountAnalysesArgs
   reviews?: boolean | VacancyCountOutputTypeCountReviewsArgs
   emails?: boolean | VacancyCountOutputTypeCountEmailsArgs
+  tags?: boolean | VacancyCountOutputTypeCountTagsArgs
 }
 
 /**
@@ -1463,6 +1634,13 @@ export type VacancyCountOutputTypeCountEmailsArgs<ExtArgs extends runtime.Types.
   where?: Prisma.VacancyEmailWhereInput
 }
 
+/**
+ * VacancyCountOutputType without action
+ */
+export type VacancyCountOutputTypeCountTagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VacancyTagWhereInput
+}
+
 
 export type VacancySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1490,6 +1668,7 @@ export type VacancySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   reviews?: boolean | Prisma.Vacancy$reviewsArgs<ExtArgs>
   application?: boolean | Prisma.Vacancy$applicationArgs<ExtArgs>
   emails?: boolean | Prisma.Vacancy$emailsArgs<ExtArgs>
+  tags?: boolean | Prisma.Vacancy$tagsArgs<ExtArgs>
   _count?: boolean | Prisma.VacancyCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["vacancy"]>
 
@@ -1569,6 +1748,7 @@ export type VacancyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   reviews?: boolean | Prisma.Vacancy$reviewsArgs<ExtArgs>
   application?: boolean | Prisma.Vacancy$applicationArgs<ExtArgs>
   emails?: boolean | Prisma.Vacancy$emailsArgs<ExtArgs>
+  tags?: boolean | Prisma.Vacancy$tagsArgs<ExtArgs>
   _count?: boolean | Prisma.VacancyCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VacancyIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1582,6 +1762,7 @@ export type $VacancyPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     reviews: Prisma.$HumanReviewPayload<ExtArgs>[]
     application: Prisma.$ApplicationPayload<ExtArgs> | null
     emails: Prisma.$VacancyEmailPayload<ExtArgs>[]
+    tags: Prisma.$VacancyTagPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2003,6 +2184,7 @@ export interface Prisma__VacancyClient<T, Null = never, ExtArgs extends runtime.
   reviews<T extends Prisma.Vacancy$reviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vacancy$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HumanReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   application<T extends Prisma.Vacancy$applicationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vacancy$applicationArgs<ExtArgs>>): Prisma.Prisma__ApplicationClient<runtime.Types.Result.GetResult<Prisma.$ApplicationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   emails<T extends Prisma.Vacancy$emailsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vacancy$emailsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VacancyEmailPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  tags<T extends Prisma.Vacancy$tagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vacancy$tagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VacancyTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2557,6 +2739,30 @@ export type Vacancy$emailsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.VacancyEmailScalarFieldEnum | Prisma.VacancyEmailScalarFieldEnum[]
+}
+
+/**
+ * Vacancy.tags
+ */
+export type Vacancy$tagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VacancyTag
+   */
+  select?: Prisma.VacancyTagSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VacancyTag
+   */
+  omit?: Prisma.VacancyTagOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VacancyTagInclude<ExtArgs> | null
+  where?: Prisma.VacancyTagWhereInput
+  orderBy?: Prisma.VacancyTagOrderByWithRelationInput | Prisma.VacancyTagOrderByWithRelationInput[]
+  cursor?: Prisma.VacancyTagWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VacancyTagScalarFieldEnum | Prisma.VacancyTagScalarFieldEnum[]
 }
 
 /**

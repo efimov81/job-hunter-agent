@@ -13,6 +13,7 @@ export interface VacancyCard {
   responsibility: string | null;
   cardText: string | null;
   matchedQueries: string[];
+  source?: "HH" | "RABOTA_RU";
 }
 
 export type VacancyFolder =
@@ -172,6 +173,7 @@ function parseHHDate(value: string | null): Date | null {
 export async function saveVacancyCard(
   vacancy: VacancyCard,
 ): Promise<string> {
+  const source = vacancy.source ?? "HH";
   const publishedAt = parseHHDate(vacancy.publishedAt);
 
   const optionalFields = {
@@ -191,12 +193,12 @@ export async function saveVacancyCard(
   const saved = await prisma.vacancy.upsert({
     where: {
       source_sourceId: {
-        source: "HH",
+        source,
         sourceId: vacancy.id,
       },
     },
     create: {
-      source: "HH",
+      source,
       sourceId: vacancy.id,
       url: vacancy.url,
       title: vacancy.title,
@@ -324,16 +326,16 @@ export async function getVacanciesForAnalysis(
       analyses: {
         none: agentKey
           ? {
-              agentKey,
-              status: {
-                in: ["COMPLETED", "RUNNING", "FAILED"],
-              },
-            }
-          : {
-              status: {
-                in: ["COMPLETED", "RUNNING", "FAILED"],
-              },
+            agentKey,
+            status: {
+              in: ["COMPLETED", "RUNNING", "FAILED"],
             },
+          }
+          : {
+            status: {
+              in: ["COMPLETED", "RUNNING", "FAILED"],
+            },
+          },
       },
     },
     select: {
@@ -391,12 +393,43 @@ export async function getVacancies(
   page = 1,
   limit = 20,
   folder?: VacancyFolder,
+  filters?: {
+    tagIds?: string[];
+    tagMode?: "OR" | "AND";
+    untagged?: boolean;
+  },
 ) {
   const safePage = Math.max(1, Math.floor(page));
   const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
   const skip = (safePage - 1) * safeLimit;
 
-  const where = folder ? { folder } : {};
+  const tagIds = [...new Set(filters?.tagIds ?? [])];
+
+  const where = {
+    ...(folder ? { folder } : {}),
+
+    ...(filters?.untagged
+      ? { tags: { none: {} } }
+      : {}),
+
+    ...(!filters?.untagged && tagIds.length > 0
+      ? filters?.tagMode === "AND"
+        ? {
+          AND: tagIds.map((tagId) => ({
+            tags: {
+              some: { tagId },
+            },
+          })),
+        }
+        : {
+          tags: {
+            some: {
+              tagId: { in: tagIds },
+            },
+          },
+        }
+      : {}),
+  };
 
   const [total, vacancies] = await Promise.all([
     prisma.vacancy.count({ where }),
@@ -424,6 +457,18 @@ export async function getVacancies(
         collectionStatus: true,
         folder: true,
 
+        tags: {
+          select: {
+            tag: {
+              select: {
+                id: true,
+                name: true,
+                color: true,
+              },
+            },
+          },
+        },
+
         analyses: {
           take: 1,
           orderBy: {
@@ -443,8 +488,9 @@ export async function getVacancies(
   ]);
 
   return {
-    items: vacancies.map(({ analyses, ...vacancy }) => ({
+    items: vacancies.map(({ analyses, tags, ...vacancy }) => ({
       ...vacancy,
+      tags: tags.map(({ tag }) => tag),
       latestAnalysis: analyses[0] ?? null,
     })),
 
@@ -483,6 +529,12 @@ export async function getVacancyDetails(id: string) {
           },
         },
       },
+
+      tags: {
+        include: {
+          tag: true,
+        },
+      },
     },
   });
 
@@ -490,7 +542,12 @@ export async function getVacancyDetails(id: string) {
     return null;
   }
 
-  return vacancy;
+  const { tags, ...vacancyData } = vacancy;
+
+  return {
+    ...vacancyData,
+    tags: tags.map(({ tag }) => tag),
+  };
 }
 
 export async function moveVacancy(

@@ -61,7 +61,9 @@ export const ModelName = {
   Application: 'Application',
   ApplicationEvent: 'ApplicationEvent',
   LlmProvider: 'LlmProvider',
-  VacancyEmail: 'VacancyEmail'
+  VacancyEmail: 'VacancyEmail',
+  Tag: 'Tag',
+  VacancyTag: 'VacancyTag'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -261,6 +263,26 @@ export const VacancyEmailScalarFieldEnum = {
 } as const
 
 export type VacancyEmailScalarFieldEnum = (typeof VacancyEmailScalarFieldEnum)[keyof typeof VacancyEmailScalarFieldEnum]
+
+
+export const TagScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  color: 'color',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TagScalarFieldEnum = (typeof TagScalarFieldEnum)[keyof typeof TagScalarFieldEnum]
+
+
+export const VacancyTagScalarFieldEnum = {
+  vacancyId: 'vacancyId',
+  tagId: 'tagId',
+  createdAt: 'createdAt'
+} as const
+
+export type VacancyTagScalarFieldEnum = (typeof VacancyTagScalarFieldEnum)[keyof typeof VacancyTagScalarFieldEnum]
 
 
 export const SortOrder = {
