@@ -1,4 +1,6 @@
 
+import { eq } from "drizzle-orm";
+
 import { getVacancyDetails } from "./hh.js";
 
 import {
@@ -8,7 +10,8 @@ import {
   getVacancyStats,
 } from "../db/vacancies.js";
 
-import { prisma } from "../db/prisma.js";
+import { db } from "../db/drizzle.js";
+import { collectionRun } from "../db/schema/schema.js";
 
 interface DetailsCollectorOptions {
   detailsLimit?: number;
@@ -56,13 +59,13 @@ export async function collectVacancyDetails({
 
   // Сохраняем результаты обработки для конкретного запуска.
   if (runId) {
-    await prisma.collectionRun.update({
-      where: { id: runId },
-      data: {
+    await db
+      .update(collectionRun)
+      .set({
         collectedCount: collected,
         failedCount: failed,
-      },
-    });
+      })
+      .where(eq(collectionRun.id, runId));
   }
 
   return {

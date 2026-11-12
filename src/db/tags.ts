@@ -1,20 +1,40 @@
 
-import { prisma } from "./prisma.js";
+import {
+  asc,
+  count,
+  eq,
+  inArray,
+} from "drizzle-orm";
 
-// Получить все теги
+import { db } from "./drizzle.js";
+import {
+  tag,
+  vacancy,
+  vacancyTag,
+} from "./schema/schema.js";
+
+// Получить все теги с количеством вакансий
 export async function getTags() {
-  return prisma.tag.findMany({
-    orderBy: {
-      name: "asc",
+  const rows = await db
+    .select({
+      id: tag.id,
+      name: tag.name,
+      color: tag.color,
+      createdAt: tag.createdAt,
+      updatedAt: tag.updatedAt,
+      vacancyCount: count(vacancyTag.vacancyId),
+    })
+    .from(tag)
+    .leftJoin(vacancyTag, eq(tag.id, vacancyTag.tagId))
+    .groupBy(tag.id)
+    .orderBy(asc(tag.name));
+
+  return rows.map(({ vacancyCount, ...item }) => ({
+    ...item,
+    _count: {
+      vacancies: vacancyCount,
     },
-    include: {
-      _count: {
-        select: {
-          vacancies: true,
-        },
-      },
-    },
-  });
+  }));
 }
 
 // Создать тег
@@ -22,12 +42,15 @@ export async function createTag(
   name: string,
   color?: string | null,
 ) {
-  return prisma.tag.create({
-    data: {
+  const [created] = await db
+    .insert(tag)
+    .values({
       name: name.trim(),
       color: color ?? null,
-    },
-  });
+    })
+    .returning();
+
+  return created;
 }
 
 // Обновить тег
@@ -36,37 +59,50 @@ export async function updateTag(
   name: string,
   color?: string | null,
 ) {
-  return prisma.tag.update({
-    where: { id },
-    data: {
+  const [updated] = await db
+    .update(tag)
+    .set({
       name: name.trim(),
       color: color ?? null,
-    },
-  });
+    })
+    .where(eq(tag.id, id))
+    .returning();
+
+  if (!updated) {
+    throw new Error(`Tag not found: ${id}`);
+  }
+
+  return updated;
 }
 
 // Удалить тег
 export async function deleteTag(id: string) {
-  return prisma.tag.delete({
-    where: { id },
-  });
+  const [deleted] = await db
+    .delete(tag)
+    .where(eq(tag.id, id))
+    .returning();
+
+  if (!deleted) {
+    throw new Error(`Tag not found: ${id}`);
+  }
+
+  return deleted;
 }
 
 // Получить теги вакансии
 export async function getVacancyTags(vacancyId: string) {
-  const relations = await prisma.vacancyTag.findMany({
-    where: { vacancyId },
-    include: {
-      tag: true,
-    },
-    orderBy: {
-      tag: {
-        name: "asc",
-      },
-    },
-  });
-
-  return relations.map(({ tag }) => tag);
+  return db
+    .select({
+      id: tag.id,
+      name: tag.name,
+      color: tag.color,
+      createdAt: tag.createdAt,
+      updatedAt: tag.updatedAt,
+    })
+    .from(vacancyTag)
+    .innerJoin(tag, eq(vacancyTag.tagId, tag.id))
+    .where(eq(vacancyTag.vacancyId, vacancyId))
+    .orderBy(asc(tag.name));
 }
 
 // Полностью заменить набор тегов вакансии
@@ -76,48 +112,54 @@ export async function setVacancyTags(
 ) {
   const uniqueTagIds = [...new Set(tagIds)];
 
-  return prisma.$transaction(async (tx) => {
-    const vacancy = await tx.vacancy.findUnique({
-      where: { id: vacancyId },
-      select: { id: true },
-    });
+  return db.transaction(async (tx) => {
+    const [existingVacancy] = await tx
+      .select({ id: vacancy.id })
+      .from(vacancy)
+      .where(eq(vacancy.id, vacancyId))
+      .limit(1);
 
-    if (!vacancy) {
+    if (!existingVacancy) {
       throw new Error(`Vacancy not found: ${vacancyId}`);
     }
 
     if (uniqueTagIds.length > 0) {
-      const count = await tx.tag.count({
-        where: {
-          id: { in: uniqueTagIds },
-        },
-      });
+      const existingTags = await tx
+        .select({ id: tag.id })
+        .from(tag)
+        .where(inArray(tag.id, uniqueTagIds));
 
-      if (count !== uniqueTagIds.length) {
+      if (existingTags.length !== uniqueTagIds.length) {
         throw new Error("One or more tags not found");
       }
     }
 
-    await tx.vacancyTag.deleteMany({
-      where: { vacancyId },
-    });
+    await tx
+      .delete(vacancyTag)
+      .where(eq(vacancyTag.vacancyId, vacancyId));
 
     if (uniqueTagIds.length > 0) {
-      await tx.vacancyTag.createMany({
-        data: uniqueTagIds.map((tagId) => ({
-          vacancyId,
-          tagId,
-        })),
-      });
+      await tx
+        .insert(vacancyTag)
+        .values(
+          uniqueTagIds.map((tagId) => ({
+            vacancyId,
+            tagId,
+          })),
+        );
     }
 
-    const assignedTags = await tx.vacancyTag.findMany({
-      where: { vacancyId },
-      include: {
-        tag: true,
-      },
-    });
-
-    return assignedTags.map(({ tag }) => tag);
+    return tx
+      .select({
+        id: tag.id,
+        name: tag.name,
+        color: tag.color,
+        createdAt: tag.createdAt,
+        updatedAt: tag.updatedAt,
+      })
+      .from(vacancyTag)
+      .innerJoin(tag, eq(vacancyTag.tagId, tag.id))
+      .where(eq(vacancyTag.vacancyId, vacancyId))
+      .orderBy(asc(tag.name));
   });
 }

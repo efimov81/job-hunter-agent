@@ -1,12 +1,15 @@
-import { Prisma } from "../generated/prisma/client.js";
-import { prisma } from "./prisma.js";
+
+import { desc } from "drizzle-orm";
+
+import { db } from "./drizzle.js";
+import { candidateProfileVersion } from "./schema/schema.js";
 
 async function getLatestProfileVersion() {
-  const profile = await prisma.candidateProfileVersion.findFirst({
-    orderBy: {
-      version: "desc",
-    },
-  });
+  const [profile] = await db
+    .select()
+    .from(candidateProfileVersion)
+    .orderBy(desc(candidateProfileVersion.version))
+    .limit(1);
 
   if (!profile) {
     throw new Error("Candidate profile not found");
@@ -16,7 +19,7 @@ async function getLatestProfileVersion() {
 }
 
 function ensureProfileObject(
-  profile: Prisma.JsonValue,
+  profile: unknown,
 ): Record<string, unknown> {
   if (
     typeof profile !== "object" ||
@@ -44,12 +47,12 @@ export async function getCandidateProfile() {
 export async function updateCandidateProfile(
   updates: Record<string, unknown>,
 ) {
-  const created = await prisma.$transaction(async (tx) => {
-    const current = await tx.candidateProfileVersion.findFirst({
-      orderBy: {
-        version: "desc",
-      },
-    });
+  const created = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(candidateProfileVersion)
+      .orderBy(desc(candidateProfileVersion.version))
+      .limit(1);
 
     if (!current) {
       throw new Error("Candidate profile not found");
@@ -64,17 +67,24 @@ export async function updateCandidateProfile(
 
     const profileJson = JSON.parse(
       JSON.stringify(updatedProfile),
-    ) as Prisma.InputJsonValue;
+    ) as Record<string, unknown>;
 
     const nextVersion = current.version + 1;
 
-    return tx.candidateProfileVersion.create({
-      data: {
+    const [created] = await tx
+      .insert(candidateProfileVersion)
+      .values({
         version: nextVersion,
         label: `Profile version ${nextVersion}`,
         profile: profileJson,
-      },
-    });
+      })
+      .returning();
+
+    if (!created) {
+      throw new Error("Failed to create candidate profile version");
+    }
+
+    return created;
   });
 
   const profile = ensureProfileObject(created.profile);
@@ -88,15 +98,13 @@ export async function updateCandidateProfile(
 }
 
 export async function getProfileVersions() {
-  return prisma.candidateProfileVersion.findMany({
-    orderBy: {
-      version: "desc",
-    },
-    select: {
-      id: true,
-      version: true,
-      label: true,
-      createdAt: true,
-    },
-  });
+  return db
+    .select({
+      id: candidateProfileVersion.id,
+      version: candidateProfileVersion.version,
+      label: candidateProfileVersion.label,
+      createdAt: candidateProfileVersion.createdAt,
+    })
+    .from(candidateProfileVersion)
+    .orderBy(desc(candidateProfileVersion.version));
 }

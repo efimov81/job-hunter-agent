@@ -1,7 +1,32 @@
-import { prisma } from "./prisma.js";
+
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
+
+import { db } from "./drizzle.js";
+import {
+  vacancy,
+  vacancyFolder,
+  collectionResult,
+  aiAnalysisRun,
+  humanReview,
+  application,
+  applicationEvent,
+  vacancyTag,
+  tag,
+} from "./schema/schema.js";
 
 export interface VacancyCard {
-  id: string; // Внешний ID вакансии HH
+  id: string;
   url: string;
   title: string;
   company: string | null;
@@ -16,13 +41,7 @@ export interface VacancyCard {
   source?: "HH" | "RABOTA_RU";
 }
 
-export type VacancyFolder =
-  | "INBOX"
-  | "WATCHLIST"
-  | "REJECTED"
-  | "INTERVIEWS"
-  | "ARCHIVE";
-
+export type VacancyFolder = (typeof vacancyFolder.enumValues)[number];
 
 interface VacancyDetails {
   title: string;
@@ -30,7 +49,6 @@ interface VacancyDetails {
   salary: string;
   description: string;
 }
-
 
 /**
  * Преобразует дату публикации HH в Date.
@@ -51,7 +69,6 @@ function parseHHDate(value: string | null): Date | null {
     minute = 0,
   ) => new Date(year, month, day, hour, minute);
 
-  // Сегодня / вчера.
   const relativeMatch = input.match(
     /^(сегодня|вчера)(?:\s+в\s+(\d{1,2}):(\d{2}))?$/,
   );
@@ -77,7 +94,6 @@ function parseHHDate(value: string | null): Date | null {
     return date;
   }
 
-  // Формат 03.11.2026 или 03.11.2026 в 14:30.
   const numericMatch = input.match(
     /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+в\s+(\d{1,2}):(\d{2}))?$/,
   );
@@ -92,7 +108,6 @@ function parseHHDate(value: string | null): Date | null {
     );
   }
 
-  // Русские названия месяцев.
   const months: Record<string, number> = {
     января: 0,
     янв: 0,
@@ -140,8 +155,6 @@ function parseHHDate(value: string | null): Date | null {
       Number(monthMatch[5] ?? 0),
     );
 
-    // Если дата без года оказалась в будущем,
-    // вероятно, публикация была в прошлом году.
     if (!monthMatch[3] && date.getTime() > now.getTime()) {
       year--;
       date = makeDate(
@@ -156,7 +169,6 @@ function parseHHDate(value: string | null): Date | null {
     return date;
   }
 
-  // ISO-даты и другие однозначные числовые форматы.
   if (/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(input)) {
     const date = new Date(value);
 
@@ -171,48 +183,50 @@ function parseHHDate(value: string | null): Date | null {
  * Возвращает внутренний Vacancy.id.
  */
 export async function saveVacancyCard(
-  vacancy: VacancyCard,
+  vacancyCard: VacancyCard,
 ): Promise<string> {
-  const source = vacancy.source ?? "HH";
-  const publishedAt = parseHHDate(vacancy.publishedAt);
+  const source = vacancyCard.source ?? "HH";
+  const publishedAt = parseHHDate(vacancyCard.publishedAt);
 
   const optionalFields = {
-    company: vacancy.company || undefined,
-    salary: vacancy.salary || undefined,
-    area: vacancy.area || undefined,
+    company: vacancyCard.company || undefined,
+    salary: vacancyCard.salary || undefined,
+    area: vacancyCard.area || undefined,
     workFormat:
-      vacancy.workFormat && vacancy.workFormat !== "не указан"
-        ? vacancy.workFormat
+      vacancyCard.workFormat &&
+      vacancyCard.workFormat !== "не указан"
+        ? vacancyCard.workFormat
         : undefined,
     publishedAt: publishedAt ?? undefined,
-    requirement: vacancy.requirement || undefined,
-    responsibility: vacancy.responsibility || undefined,
-    cardText: vacancy.cardText || undefined,
+    requirement: vacancyCard.requirement || undefined,
+    responsibility: vacancyCard.responsibility || undefined,
+    cardText: vacancyCard.cardText || undefined,
   };
 
-  const saved = await prisma.vacancy.upsert({
-    where: {
-      source_sourceId: {
-        source,
-        sourceId: vacancy.id,
-      },
-    },
-    create: {
+  const [saved] = await db
+    .insert(vacancy)
+    .values({
       source,
-      sourceId: vacancy.id,
-      url: vacancy.url,
-      title: vacancy.title,
+      sourceId: vacancyCard.id,
+      url: vacancyCard.url,
+      title: vacancyCard.title,
       ...optionalFields,
-    },
-    update: {
-      url: vacancy.url,
-      title: vacancy.title,
-      ...optionalFields,
-    },
-    select: {
-      id: true,
-    },
-  });
+    })
+    .onConflictDoUpdate({
+      target: [vacancy.source, vacancy.sourceId],
+      set: {
+        url: vacancyCard.url,
+        title: vacancyCard.title,
+        ...optionalFields,
+      },
+    })
+    .returning({
+      id: vacancy.id,
+    });
+
+  if (!saved) {
+    throw new Error("Failed to save vacancy");
+  }
 
   return saved.id;
 }
@@ -225,9 +239,9 @@ export async function saveVacancyDetails(
   id: string,
   details: VacancyDetails,
 ): Promise<void> {
-  await prisma.vacancy.update({
-    where: { id },
-    data: {
+  const [updated] = await db
+    .update(vacancy)
+    .set({
       title: details.title || undefined,
       company: details.company || undefined,
       salary: details.salary || undefined,
@@ -235,8 +249,13 @@ export async function saveVacancyDetails(
       collectionStatus: "COLLECTED",
       descriptionFetchedAt: new Date(),
       lastFetchError: null,
-    },
-  });
+    })
+    .where(eq(vacancy.id, id))
+    .returning({ id: vacancy.id });
+
+  if (!updated) {
+    throw new Error(`Vacancy not found: ${id}`);
+  }
 }
 
 /**
@@ -246,13 +265,18 @@ export async function markVacancyFetchFailed(
   id: string,
   error?: string,
 ): Promise<void> {
-  await prisma.vacancy.update({
-    where: { id },
-    data: {
+  const [updated] = await db
+    .update(vacancy)
+    .set({
       collectionStatus: "FETCH_FAILED",
       lastFetchError: error ?? "Unknown error",
-    },
-  });
+    })
+    .where(eq(vacancy.id, id))
+    .returning({ id: vacancy.id });
+
+  if (!updated) {
+    throw new Error(`Vacancy not found: ${id}`);
+  }
 }
 
 /**
@@ -262,130 +286,166 @@ export async function getPendingVacancies(
   limit = 20,
   runId?: string,
 ) {
-  return prisma.vacancy.findMany({
-    where: {
-      collectionStatus: {
-        in: ["DISCOVERED", "FETCH_FAILED"],
-      },
-      ...(runId
-        ? {
-          collectionResults: {
-            some: {
-              collectionRunId: runId,
-            },
-          },
-        }
-        : {}),
-    },
-    select: {
-      id: true,
-      url: true,
-      title: true,
-    },
-    orderBy: {
-      createdAt: "asc",
-    },
-    take: limit,
-  });
+  const conditions = [
+    inArray(vacancy.collectionStatus, [
+      "DISCOVERED",
+      "FETCH_FAILED",
+    ]),
+  ];
+
+  if (runId) {
+    conditions.push(
+      exists(
+        db
+          .select({ id: collectionResult.id })
+          .from(collectionResult)
+          .where(
+            and(
+              eq(collectionResult.vacancyId, vacancy.id),
+              eq(collectionResult.collectionRunId, runId),
+            ),
+          ),
+      ),
+    );
+  }
+
+  return db
+    .select({
+      id: vacancy.id,
+      url: vacancy.url,
+      title: vacancy.title,
+    })
+    .from(vacancy)
+    .where(and(...conditions))
+    .orderBy(asc(vacancy.createdAt))
+    .limit(limit);
 }
 
 /**
  * Статистика по состояниям сбора.
  */
 export async function getVacancyStats() {
-  const groups = await prisma.vacancy.groupBy({
-    by: ["collectionStatus"],
-    _count: {
-      _all: true,
-    },
-  });
+  const groups = await db
+    .select({
+      status: vacancy.collectionStatus,
+      count: count(),
+    })
+    .from(vacancy)
+    .groupBy(vacancy.collectionStatus);
 
-  return groups.map((group) => ({
-    status: group.collectionStatus,
-    count: group._count._all,
-  }));
+  return groups;
 }
 
 /**
  * Получает вакансии для AI-анализа.
  *
- * Если передан agentKey, исключает вакансии,
- * которые этот агент уже успешно проанализировал
- * или сейчас анализирует.
+ * Исключает вакансии, которые этот агент уже успешно
+ * проанализировал или сейчас анализирует.
+ * FAILED также исключается, как и в прежней реализации.
  */
 export async function getVacanciesForAnalysis(
   limit = 5,
   agentKey?: string,
 ) {
-  return prisma.vacancy.findMany({
-    where: {
-      collectionStatus: "COLLECTED",
-      description: {
-        not: null,
-      },
-      analyses: {
-        none: agentKey
-          ? {
-            agentKey,
-            status: {
-              in: ["COMPLETED", "RUNNING", "FAILED"],
-            },
-          }
-          : {
-            status: {
-              in: ["COMPLETED", "RUNNING", "FAILED"],
-            },
-          },
-      },
-    },
-    select: {
-      id: true,
-      sourceId: true,
-      url: true,
-      title: true,
-      company: true,
-      salary: true,
-      workFormat: true,
-      description: true,
-      collectionResults: {
-        select: {
-          matchedQueries: true,
-        },
-      },
-    },
-    orderBy: {
-      createdAt: "asc",
-    },
-    take: limit,
-  });
+  const analysisConditions = [
+    eq(aiAnalysisRun.vacancyId, vacancy.id),
+    inArray(aiAnalysisRun.status, [
+      "COMPLETED",
+      "RUNNING",
+      "FAILED",
+    ]),
+  ];
+
+  if (agentKey) {
+    analysisConditions.push(
+      eq(aiAnalysisRun.agentKey, agentKey),
+    );
+  }
+
+  const results = await db
+    .select({
+      id: vacancy.id,
+      sourceId: vacancy.sourceId,
+      url: vacancy.url,
+      title: vacancy.title,
+      company: vacancy.company,
+      salary: vacancy.salary,
+      workFormat: vacancy.workFormat,
+      description: vacancy.description,
+    })
+    .from(vacancy)
+    .where(
+      and(
+        eq(vacancy.collectionStatus, "COLLECTED"),
+        isNotNull(vacancy.description),
+        notExists(
+          db
+            .select({ id: aiAnalysisRun.id })
+            .from(aiAnalysisRun)
+            .where(and(...analysisConditions)),
+        ),
+      ),
+    )
+    .orderBy(asc(vacancy.createdAt))
+    .limit(limit);
+
+  if (results.length === 0) {
+    return [];
+  }
+
+  const vacancyIds = results.map((item) => item.id);
+
+  const collectionResults = await db
+    .select({
+      vacancyId: collectionResult.vacancyId,
+      matchedQueries: collectionResult.matchedQueries,
+    })
+    .from(collectionResult)
+    .where(inArray(collectionResult.vacancyId, vacancyIds));
+
+  const queriesByVacancy = new Map<string, string[][]>();
+
+  for (const item of collectionResults) {
+    const queries = queriesByVacancy.get(item.vacancyId) ?? [];
+    queries.push(item.matchedQueries ?? []);
+    queriesByVacancy.set(item.vacancyId, queries);
+  }
+
+  return results.map((item) => ({
+    ...item,
+    collectionResults: (queriesByVacancy.get(item.id) ?? []).map(
+      (matchedQueries) => ({ matchedQueries }),
+    ),
+  }));
 }
 
 export async function getVacancyById(id: string) {
-  const vacancy = await prisma.vacancy.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      sourceId: true,
-      url: true,
-      title: true,
-      company: true,
-      salary: true,
-      workFormat: true,
-      description: true,
-    },
-  });
+  const [result] = await db
+    .select({
+      id: vacancy.id,
+      sourceId: vacancy.sourceId,
+      url: vacancy.url,
+      title: vacancy.title,
+      company: vacancy.company,
+      salary: vacancy.salary,
+      workFormat: vacancy.workFormat,
+      description: vacancy.description,
+    })
+    .from(vacancy)
+    .where(eq(vacancy.id, id))
+    .limit(1);
 
-  if (!vacancy) {
+  if (!result) {
     throw new Error(`Vacancy not found: ${id}`);
   }
 
-  if (vacancy.description === null) {
+  if (result.description === null) {
     throw new Error(`Vacancy has no description: ${id}`);
   }
 
   return {
-    ...vacancy,
-    description: vacancy.description,
+    ...result,
+    description: result.description,
   };
 }
 
@@ -405,93 +465,166 @@ export async function getVacancies(
 
   const tagIds = [...new Set(filters?.tagIds ?? [])];
 
-  const where = {
-    ...(folder ? { folder } : {}),
+  const conditions = [];
 
-    ...(filters?.untagged
-      ? { tags: { none: {} } }
-      : {}),
+  if (folder) {
+    conditions.push(eq(vacancy.folder, folder));
+  }
 
-    ...(!filters?.untagged && tagIds.length > 0
-      ? filters?.tagMode === "AND"
-        ? {
-          AND: tagIds.map((tagId) => ({
-            tags: {
-              some: { tagId },
-            },
-          })),
-        }
-        : {
-          tags: {
-            some: {
-              tagId: { in: tagIds },
-            },
-          },
-        }
-      : {}),
-  };
+  if (filters?.untagged) {
+    conditions.push(
+      notExists(
+        db
+          .select({ vacancyId: vacancyTag.vacancyId })
+          .from(vacancyTag)
+          .where(eq(vacancyTag.vacancyId, vacancy.id)),
+      ),
+    );
+  } else if (tagIds.length > 0) {
+    if (filters?.tagMode === "AND") {
+      for (const tagId of tagIds) {
+        conditions.push(
+          exists(
+            db
+              .select({ vacancyId: vacancyTag.vacancyId })
+              .from(vacancyTag)
+              .where(
+                and(
+                  eq(vacancyTag.vacancyId, vacancy.id),
+                  eq(vacancyTag.tagId, tagId),
+                ),
+              ),
+          ),
+        );
+      }
+    } else {
+      conditions.push(
+        exists(
+          db
+            .select({ vacancyId: vacancyTag.vacancyId })
+            .from(vacancyTag)
+            .where(
+              and(
+                eq(vacancyTag.vacancyId, vacancy.id),
+                inArray(vacancyTag.tagId, tagIds),
+              ),
+            ),
+        ),
+      );
+    }
+  }
 
-  const [total, vacancies] = await Promise.all([
-    prisma.vacancy.count({ where }),
+  const whereClause = conditions.length
+    ? and(...conditions)
+    : undefined;
 
-    prisma.vacancy.findMany({
-      where,
-      skip,
-      take: safeLimit,
+  const [totalResult, vacancies] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(vacancy)
+      .where(whereClause),
 
-      orderBy: [
-        { publishedAt: "desc" },
-        { createdAt: "desc" },
-      ],
-
-      select: {
-        id: true,
-        sourceId: true,
-        url: true,
-        title: true,
-        company: true,
-        salary: true,
-        area: true,
-        workFormat: true,
-        publishedAt: true,
-        collectionStatus: true,
-        folder: true,
-
-        tags: {
-          select: {
-            tag: {
-              select: {
-                id: true,
-                name: true,
-                color: true,
-              },
-            },
-          },
-        },
-
-        analyses: {
-          take: 1,
-          orderBy: {
-            createdAt: "desc",
-          },
-          select: {
-            id: true,
-            status: true,
-            recommendation: true,
-            score: true,
-            summary: true,
-            createdAt: true,
-          },
-        },
-      },
-    }),
+    db
+      .select({
+        id: vacancy.id,
+        sourceId: vacancy.sourceId,
+        url: vacancy.url,
+        title: vacancy.title,
+        company: vacancy.company,
+        salary: vacancy.salary,
+        area: vacancy.area,
+        workFormat: vacancy.workFormat,
+        publishedAt: vacancy.publishedAt,
+        collectionStatus: vacancy.collectionStatus,
+        folder: vacancy.folder,
+      })
+      .from(vacancy)
+      .where(whereClause)
+      .orderBy(
+        desc(vacancy.publishedAt),
+        desc(vacancy.createdAt),
+      )
+      .limit(safeLimit)
+      .offset(skip),
   ]);
 
+  const total = totalResult[0]?.count ?? 0;
+  const vacancyIds = vacancies.map((item) => item.id);
+
+  let tagsByVacancy = new Map<
+    string,
+    { id: string; name: string; color: string | null }[]
+  >();
+
+  let latestAnalysisByVacancy = new Map<
+    string,
+    {
+      id: string;
+      status: typeof aiAnalysisRun.$inferSelect.status;
+      recommendation: typeof aiAnalysisRun.$inferSelect.recommendation;
+      score: number | null;
+      summary: string | null;
+      createdAt: Date;
+    }
+  >();
+
+  if (vacancyIds.length > 0) {
+    const [tagRows, analysisRows] = await Promise.all([
+      db
+        .select({
+          vacancyId: vacancyTag.vacancyId,
+          id: tag.id,
+          name: tag.name,
+          color: tag.color,
+        })
+        .from(vacancyTag)
+        .innerJoin(tag, eq(vacancyTag.tagId, tag.id))
+        .where(inArray(vacancyTag.vacancyId, vacancyIds)),
+
+      db
+        .select({
+          id: aiAnalysisRun.id,
+          vacancyId: aiAnalysisRun.vacancyId,
+          status: aiAnalysisRun.status,
+          recommendation: aiAnalysisRun.recommendation,
+          score: aiAnalysisRun.score,
+          summary: aiAnalysisRun.summary,
+          createdAt: aiAnalysisRun.createdAt,
+        })
+        .from(aiAnalysisRun)
+        .where(inArray(aiAnalysisRun.vacancyId, vacancyIds))
+        .orderBy(desc(aiAnalysisRun.createdAt)),
+    ]);
+
+    for (const item of tagRows) {
+      const current = tagsByVacancy.get(item.vacancyId) ?? [];
+      current.push({
+        id: item.id,
+        name: item.name,
+        color: item.color,
+      });
+      tagsByVacancy.set(item.vacancyId, current);
+    }
+
+    for (const item of analysisRows) {
+      if (!latestAnalysisByVacancy.has(item.vacancyId)) {
+        latestAnalysisByVacancy.set(item.vacancyId, {
+          id: item.id,
+          status: item.status,
+          recommendation: item.recommendation,
+          score: item.score,
+          summary: item.summary,
+          createdAt: item.createdAt,
+        });
+      }
+    }
+  }
+
   return {
-    items: vacancies.map(({ analyses, tags, ...vacancy }) => ({
-      ...vacancy,
-      tags: tags.map(({ tag }) => tag),
-      latestAnalysis: analyses[0] ?? null,
+    items: vacancies.map((item) => ({
+      ...item,
+      tags: tagsByVacancy.get(item.id) ?? [],
+      latestAnalysis: latestAnalysisByVacancy.get(item.id) ?? null,
     })),
 
     pagination: {
@@ -504,49 +637,70 @@ export async function getVacancies(
 }
 
 export async function getVacancyDetails(id: string) {
-  const vacancy = await prisma.vacancy.findUnique({
-    where: { id },
+  const [vacancyResult, analyses, reviews, applicationResult, tags] =
+    await Promise.all([
+      db
+        .select()
+        .from(vacancy)
+        .where(eq(vacancy.id, id))
+        .limit(1),
 
-    include: {
-      analyses: {
-        orderBy: {
-          createdAt: "desc",
-        },
-      },
+      db
+        .select()
+        .from(aiAnalysisRun)
+        .where(eq(aiAnalysisRun.vacancyId, id))
+        .orderBy(desc(aiAnalysisRun.createdAt)),
 
-      reviews: {
-        orderBy: {
-          reviewedAt: "desc",
-        },
-      },
+      db
+        .select()
+        .from(humanReview)
+        .where(eq(humanReview.vacancyId, id))
+        .orderBy(desc(humanReview.reviewedAt)),
 
-      application: {
-        include: {
-          events: {
-            orderBy: {
-              occurredAt: "desc",
-            },
-          },
-        },
-      },
+      db
+        .select()
+        .from(application)
+        .where(eq(application.vacancyId, id))
+        .limit(1),
 
-      tags: {
-        include: {
-          tag: true,
-        },
-      },
-    },
-  });
+      db
+        .select({
+          id: tag.id,
+          name: tag.name,
+          color: tag.color,
+        })
+        .from(vacancyTag)
+        .innerJoin(tag, eq(vacancyTag.tagId, tag.id))
+        .where(eq(vacancyTag.vacancyId, id)),
+    ]);
 
-  if (!vacancy) {
+  const currentVacancy = vacancyResult[0];
+
+  if (!currentVacancy) {
     return null;
   }
 
-  const { tags, ...vacancyData } = vacancy;
+  const currentApplication = applicationResult[0];
+
+  const events = currentApplication
+    ? await db
+        .select()
+        .from(applicationEvent)
+        .where(eq(applicationEvent.applicationId, currentApplication.id))
+        .orderBy(desc(applicationEvent.occurredAt))
+    : [];
 
   return {
-    ...vacancyData,
-    tags: tags.map(({ tag }) => tag),
+    ...currentVacancy,
+    analyses,
+    reviews,
+    application: currentApplication
+      ? {
+          ...currentApplication,
+          events,
+        }
+      : null,
+    tags,
   };
 }
 
@@ -554,12 +708,14 @@ export async function moveVacancy(
   id: string,
   folder: VacancyFolder,
 ) {
-  return prisma.vacancy.update({
-    where: { id },
-    data: { folder },
-    select: {
-      id: true,
-      folder: true,
-    },
-  });
+  const [updated] = await db
+    .update(vacancy)
+    .set({ folder })
+    .where(eq(vacancy.id, id))
+    .returning({
+      id: vacancy.id,
+      folder: vacancy.folder,
+    });
+
+  return updated ?? null;
 }

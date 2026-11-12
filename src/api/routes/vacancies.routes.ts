@@ -7,7 +7,9 @@ import {
 } from "../../db/vacancies.js";
 import { analyzeVacancy } from "../../ai/agents/job-fit/job-fit.service.js";
 import { getVacancyAnalyses } from "../../db/analysis.js";
-import { VacancyFolder } from "../../generated/prisma/enums.js";
+import type { vacancyFolder } from "../../db/schema/schema.js";
+
+type VacancyFolder = (typeof vacancyFolder.enumValues)[number];
 
 interface VacanciesQuery {
   page?: string;
@@ -436,25 +438,18 @@ export async function vacanciesRoutes(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      try {
-        return await moveVacancy(
-          request.params.id,
-          request.body.folder,
-        );
-      } catch (error) {
-        if (
-          error &&
-          typeof error === "object" &&
-          "code" in error &&
-          error.code === "P2025"
-        ) {
-          return reply.code(404).send({
-            error: "Vacancy not found",
-          });
-        }
+      const result = await moveVacancy(
+        request.params.id,
+        request.body.folder,
+      );
 
-        throw error;
+      if (!result) {
+        return reply.code(404).send({
+          error: "Vacancy not found",
+        });
       }
-    },
+
+      return result;
+    }
   );
 }

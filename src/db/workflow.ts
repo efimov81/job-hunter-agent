@@ -1,4 +1,13 @@
-import { prisma } from "./prisma.js";
+
+import { desc, eq } from "drizzle-orm";
+
+import { db } from "./drizzle.js";
+import {
+  vacancy,
+  humanReview,
+  application,
+  applicationEvent,
+} from "./schema/schema.js";
 
 export type HumanDecision =
   | "INTERESTED"
@@ -21,24 +30,28 @@ export async function createHumanReview(
   score?: number,
   notes?: string,
 ) {
-  const vacancy = await prisma.vacancy.findUnique({
-    where: { id: vacancyId },
-    select: { id: true },
-  });
+  const [existingVacancy] = await db
+    .select({ id: vacancy.id })
+    .from(vacancy)
+    .where(eq(vacancy.id, vacancyId))
+    .limit(1);
 
-  if (!vacancy) {
+  if (!existingVacancy) {
     return null;
   }
 
-  return prisma.humanReview.create({
-    data: {
+  const [review] = await db
+    .insert(humanReview)
+    .values({
       vacancyId,
       decision,
       score: score ?? null,
       notes: notes ?? null,
       reviewedAt: new Date(),
-    },
-  });
+    })
+    .returning();
+
+  return review ?? null;
 }
 
 export async function updateVacancyApplication(
@@ -46,69 +59,96 @@ export async function updateVacancyApplication(
   status: ApplicationStatus,
   note?: string,
 ) {
-  return prisma.$transaction(async (tx) => {
-    const vacancy = await tx.vacancy.findUnique({
-      where: { id: vacancyId },
-      select: { id: true },
-    });
+  return db.transaction(async (tx) => {
+    const [existingVacancy] = await tx
+      .select({ id: vacancy.id })
+      .from(vacancy)
+      .where(eq(vacancy.id, vacancyId))
+      .limit(1);
 
-    if (!vacancy) {
+    if (!existingVacancy) {
       return null;
     }
 
-    const current = await tx.application.findUnique({
-      where: { vacancyId },
-    });
+    const [current] = await tx
+      .select()
+      .from(application)
+      .where(eq(application.vacancyId, vacancyId))
+      .limit(1);
 
-    let application;
+    let applicationId: string;
 
     if (!current) {
-      application = await tx.application.create({
-        data: {
+      const [created] = await tx
+        .insert(application)
+        .values({
           vacancyId,
           status,
           notes: note ?? null,
-        },
-      });
+        })
+        .returning({
+          id: application.id,
+        });
 
-      await tx.applicationEvent.create({
-        data: {
-          applicationId: application.id,
-          fromStatus: null,
-          toStatus: status,
-          note: note ?? null,
-        },
+      if (!created) {
+        throw new Error("Failed to create application");
+      }
+
+      applicationId = created.id;
+
+      await tx.insert(applicationEvent).values({
+        applicationId,
+        fromStatus: null,
+        toStatus: status,
+        note: note ?? null,
       });
     } else {
-      application = await tx.application.update({
-        where: { id: current.id },
-        data: {
+      const [updated] = await tx
+        .update(application)
+        .set({
           status,
           notes: note ?? current.notes,
-        },
-      });
+        })
+        .where(eq(application.id, current.id))
+        .returning({
+          id: application.id,
+        });
+
+      if (!updated) {
+        throw new Error("Failed to update application");
+      }
+
+      applicationId = updated.id;
 
       if (current.status !== status) {
-        await tx.applicationEvent.create({
-          data: {
-            applicationId: application.id,
-            fromStatus: current.status,
-            toStatus: status,
-            note: note ?? null,
-          },
+        await tx.insert(applicationEvent).values({
+          applicationId,
+          fromStatus: current.status,
+          toStatus: status,
+          note: note ?? null,
         });
       }
     }
 
-    return tx.application.findUnique({
-      where: { id: application.id },
-      include: {
-        events: {
-          orderBy: {
-            occurredAt: "desc",
-          },
-        },
-      },
-    });
+    const [result] = await tx
+      .select()
+      .from(application)
+      .where(eq(application.id, applicationId))
+      .limit(1);
+
+    if (!result) {
+      return null;
+    }
+
+    const events = await tx
+      .select()
+      .from(applicationEvent)
+      .where(eq(applicationEvent.applicationId, applicationId))
+      .orderBy(desc(applicationEvent.occurredAt));
+
+    return {
+      ...result,
+      events,
+    };
   });
 }

@@ -1,7 +1,13 @@
 
+import { eq } from "drizzle-orm";
+
 import { searchHHVacanciesBatch } from "./search.js";
 import { saveVacancyCard } from "../db/vacancies.js";
-import { prisma } from "../db/prisma.js";
+import { db } from "../db/drizzle.js";
+import {
+  collectionRun,
+  collectionResult,
+} from "../db/schema/schema.js";
 
 interface SearchOptions {
   queries: string[];
@@ -14,16 +20,23 @@ export async function searchHHVacancies({
   perQuery = 10,
   scenarioId,
 }: SearchOptions) {
-  const run = await prisma.collectionRun.create({
-    data: {
+  const [run] = await db
+    .insert(collectionRun)
+    .values({
       status: "RUNNING",
-      scenarioId: scenarioId ?? undefined,
+      scenarioId: scenarioId ?? null,
       querySnapshot: {
         queries,
         perQuery,
       },
-    },
-  });
+    })
+    .returning({
+      id: collectionRun.id,
+    });
+
+  if (!run) {
+    throw new Error("Failed to create collection run");
+  }
 
   let searched = 0;
   let uniqueFound = 0;
@@ -37,44 +50,44 @@ export async function searchHHVacancies({
     searched = searchResult.items.length;
     uniqueFound = searchResult.totalUnique;
 
-    for (const vacancy of searchResult.items) {
-      if (!vacancy.url || !vacancy.title) continue;
+    for (const vacancyItem of searchResult.items) {
+      if (!vacancyItem.url || !vacancyItem.title) continue;
 
       const vacancyId = await saveVacancyCard({
-        ...vacancy,
-        url: vacancy.url,
-        title: vacancy.title,
-        workFormat: vacancy.workFormat ?? null,
-        cardText: vacancy.cardText ?? null,
+        ...vacancyItem,
+        url: vacancyItem.url,
+        title: vacancyItem.title,
+        workFormat: vacancyItem.workFormat ?? null,
+        cardText: vacancyItem.cardText ?? null,
       });
 
-      await prisma.collectionResult.upsert({
-        where: {
-          collectionRunId_vacancyId: {
-            collectionRunId: run.id,
-            vacancyId,
-          },
-        },
-        create: {
+      await db
+        .insert(collectionResult)
+        .values({
           collectionRunId: run.id,
           vacancyId,
-          matchedQueries: vacancy.matchedQueries ?? [],
-        },
-        update: {
-          matchedQueries: vacancy.matchedQueries ?? [],
-        },
-      });
+          matchedQueries: vacancyItem.matchedQueries ?? [],
+        })
+        .onConflictDoUpdate({
+          target: [
+            collectionResult.collectionRunId,
+            collectionResult.vacancyId,
+          ],
+          set: {
+            matchedQueries: vacancyItem.matchedQueries ?? [],
+          },
+        });
     }
 
-    await prisma.collectionRun.update({
-      where: { id: run.id },
-      data: {
+    await db
+      .update(collectionRun)
+      .set({
         status: "COMPLETED",
         searchedCount: searched,
         foundCount: uniqueFound,
         finishedAt: new Date(),
-      },
-    });
+      })
+      .where(eq(collectionRun.id, run.id));
 
     return {
       runId: run.id,
@@ -82,9 +95,9 @@ export async function searchHHVacancies({
       uniqueFound,
     };
   } catch (error) {
-    await prisma.collectionRun.update({
-      where: { id: run.id },
-      data: {
+    await db
+      .update(collectionRun)
+      .set({
         status: "FAILED",
         searchedCount: searched,
         foundCount: uniqueFound,
@@ -92,8 +105,8 @@ export async function searchHHVacancies({
           ? error.message
           : String(error),
         finishedAt: new Date(),
-      },
-    });
+      })
+      .where(eq(collectionRun.id, run.id));
 
     throw error;
   }

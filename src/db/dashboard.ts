@@ -1,4 +1,11 @@
-import { prisma } from "./prisma.js";
+
+import { and, avg, count, eq, isNotNull } from "drizzle-orm";
+
+import { db } from "./drizzle.js";
+import {
+  vacancy,
+  aiAnalysisRun,
+} from "./schema/schema.js";
 
 export async function getDashboardStats() {
   const [
@@ -9,67 +16,65 @@ export async function getDashboardStats() {
     analysesByRecommendation,
     averageScore,
   ] = await Promise.all([
-    prisma.vacancy.count(),
+    db
+      .select({ count: count() })
+      .from(vacancy),
 
-    prisma.vacancy.groupBy({
-      by: ["collectionStatus"],
-      _count: {
-        _all: true,
-      },
-    }),
+    db
+      .select({
+        status: vacancy.collectionStatus,
+        count: count(),
+      })
+      .from(vacancy)
+      .groupBy(vacancy.collectionStatus),
 
-    prisma.aiAnalysisRun.count(),
+    db
+      .select({ count: count() })
+      .from(aiAnalysisRun),
 
-    prisma.aiAnalysisRun.groupBy({
-      by: ["status"],
-      _count: {
-        _all: true,
-      },
-    }),
+    db
+      .select({
+        status: aiAnalysisRun.status,
+        count: count(),
+      })
+      .from(aiAnalysisRun)
+      .groupBy(aiAnalysisRun.status),
 
-    prisma.aiAnalysisRun.groupBy({
-      by: ["recommendation"],
-      _count: {
-        _all: true,
-      },
-    }),
+    db
+      .select({
+        recommendation: aiAnalysisRun.recommendation,
+        count: count(),
+      })
+      .from(aiAnalysisRun)
+      .groupBy(aiAnalysisRun.recommendation),
 
-    prisma.aiAnalysisRun.aggregate({
-      where: {
-        status: "COMPLETED",
-        score: {
-          not: null,
-        },
-      },
-      _avg: {
-        score: true,
-      },
-    }),
+    db
+      .select({
+        average: avg(aiAnalysisRun.score),
+      })
+      .from(aiAnalysisRun)
+      .where(
+        and(
+          eq(aiAnalysisRun.status, "COMPLETED"),
+          isNotNull(aiAnalysisRun.score),
+        ),
+      ),
   ]);
 
   return {
     vacancies: {
-      total: totalVacancies,
-      byStatus: vacanciesByStatus.map((item) => ({
-        status: item.collectionStatus,
-        count: item._count._all,
-      })),
+      total: totalVacancies[0].count,
+      byStatus: vacanciesByStatus,
     },
 
     analyses: {
-      total: totalAnalyses,
-
-      byStatus: analysesByStatus.map((item) => ({
-        status: item.status,
-        count: item._count._all,
-      })),
-
-      byRecommendation: analysesByRecommendation.map((item) => ({
-        recommendation: item.recommendation,
-        count: item._count._all,
-      })),
-
-      averageScore: averageScore._avg.score,
+      total: totalAnalyses[0].count,
+      byStatus: analysesByStatus,
+      byRecommendation: analysesByRecommendation,
+      averageScore:
+        averageScore[0].average === null
+          ? null
+          : Number(averageScore[0].average),
     },
   };
 }

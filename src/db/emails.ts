@@ -1,5 +1,16 @@
 
-import { prisma } from "./prisma.js";
+import {
+  count,
+  desc,
+  eq,
+  inArray,
+} from "drizzle-orm";
+
+import { db } from "./drizzle.js";
+import {
+  vacancy,
+  vacancyEmail,
+} from "./schema/schema.js";
 
 type EmailType =
   | "UNKNOWN"
@@ -28,16 +39,17 @@ export async function saveEmails(emails: NewEmail[]) {
   }
 
   // Исключаем письма, которые уже есть в БД.
-  const existing = await prisma.vacancyEmail.findMany({
-    where: {
-      gmailMessageId: {
-        in: emails.map(email => email.gmailMessageId),
-      },
-    },
-    select: {
-      gmailMessageId: true,
-    },
-  });
+  const existing = await db
+    .select({
+      gmailMessageId: vacancyEmail.gmailMessageId,
+    })
+    .from(vacancyEmail)
+    .where(
+      inArray(
+        vacancyEmail.gmailMessageId,
+        emails.map(email => email.gmailMessageId),
+      ),
+    );
 
   const existingIds = new Set(
     existing.map(email => email.gmailMessageId),
@@ -63,21 +75,20 @@ export async function saveEmails(emails: NewEmail[]) {
 
   // Пока реализован поиск вакансий HH.
   const vacancies = sourceIds.length
-    ? await prisma.vacancy.findMany({
-      where: {
-        source: "HH",
-        sourceId: { in: sourceIds },
-      },
-      select: {
-        id: true,
-        sourceId: true,
-      },
-    })
+    ? await db
+      .select({
+        id: vacancy.id,
+        sourceId: vacancy.sourceId,
+      })
+      .from(vacancy)
+      .where(
+        inArray(vacancy.sourceId, sourceIds),
+      )
     : [];
 
   // sourceId -> внутренний ID вакансии.
   const vacancyBySourceId = new Map(
-    vacancies.map(vacancy => [vacancy.sourceId, vacancy.id]),
+    vacancies.map(item => [item.sourceId, item.id]),
   );
 
   // Подготавливаем записи для сохранения.
@@ -91,10 +102,15 @@ export async function saveEmails(emails: NewEmail[]) {
     }),
   );
 
-  const result = await prisma.vacancyEmail.createMany({
-    data: records,
-    skipDuplicates: true,
-  });
+  const inserted = await db
+    .insert(vacancyEmail)
+    .values(records)
+    .onConflictDoNothing({
+      target: vacancyEmail.gmailMessageId,
+    })
+    .returning({
+      vacancyId: vacancyEmail.vacancyId,
+    });
 
   // Определяем папки только по новым письмам.
   const folderByVacancyId = new Map<string, VacancyFolder>();
@@ -133,19 +149,18 @@ export async function saveEmails(emails: NewEmail[]) {
 
     if (ids.length === 0) continue;
 
-    const update = await prisma.vacancy.updateMany({
-      where: {
-        id: { in: ids },
-      },
-      data: { folder },
-    });
+    const updated = await db
+      .update(vacancy)
+      .set({ folder })
+      .where(inArray(vacancy.id, ids))
+      .returning({ id: vacancy.id });
 
-    moved += update.count;
+    moved += updated.length;
   }
 
   return {
-    created: result.count,
-    linked: records.filter(email => email.vacancyId !== null).length,
+    created: inserted.length,
+    linked: inserted.filter(email => email.vacancyId !== null).length,
     moved,
   };
 }
@@ -153,34 +168,44 @@ export async function saveEmails(emails: NewEmail[]) {
 export async function getEmails(page = 1, limit = 20) {
   const safePage = Math.max(1, Math.floor(page));
   const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
-  const skip = (safePage - 1) * safeLimit;
+  const offset = (safePage - 1) * safeLimit;
 
-  const [total, items] = await Promise.all([
-    prisma.vacancyEmail.count(),
+  const [totalResult, rows] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(vacancyEmail),
 
-    prisma.vacancyEmail.findMany({
-      skip,
-      take: safeLimit,
-      orderBy: [
-        { receivedAt: "desc" },
-        { createdAt: "desc" },
-      ],
-      include: {
+    db
+      .select({
+        email: vacancyEmail,
         vacancy: {
-          select: {
-            id: true,
-            title: true,
-            company: true,
-            url: true,
-            folder: true,
-          },
+          id: vacancy.id,
+          title: vacancy.title,
+          company: vacancy.company,
+          url: vacancy.url,
+          folder: vacancy.folder,
         },
-      },
-    }),
+      })
+      .from(vacancyEmail)
+      .leftJoin(
+        vacancy,
+        eq(vacancyEmail.vacancyId, vacancy.id),
+      )
+      .orderBy(
+        desc(vacancyEmail.receivedAt),
+        desc(vacancyEmail.createdAt),
+      )
+      .limit(safeLimit)
+      .offset(offset),
   ]);
 
+  const total = totalResult[0].count;
+
   return {
-    items,
+    items: rows.map(({ email, vacancy: linkedVacancy }) => ({
+      ...email,
+      vacancy: linkedVacancy?.id ? linkedVacancy : null,
+    })),
     pagination: {
       page: safePage,
       limit: safeLimit,

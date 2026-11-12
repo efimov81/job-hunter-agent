@@ -1,5 +1,12 @@
-import { prisma } from "./prisma.js";
-import { encryptApiKey, decryptApiKey } from "../ai/providers/provider-crypto.js";
+import { asc, eq, sql } from "drizzle-orm";
+
+import { db } from "./drizzle.js";
+import { llmProvider } from "./schema/schema.js";
+
+import {
+  encryptApiKey,
+  decryptApiKey,
+} from "../ai/providers/provider-crypto.js";
 
 export interface CreateLlmProviderInput {
   name: string;
@@ -19,12 +26,13 @@ export interface UpdateLlmProviderInput {
 }
 
 export async function getLlmProviders() {
-  const providers = await prisma.llmProvider.findMany({
-    orderBy: [
-      { priority: "asc" },
-      { name: "asc" },
-    ],
-  });
+  const providers = await db
+    .select()
+    .from(llmProvider)
+    .orderBy(
+      asc(llmProvider.priority),
+      asc(llmProvider.name),
+    );
 
   return providers.map(({ apiKeyEncrypted, ...provider }) => ({
     ...provider,
@@ -33,9 +41,11 @@ export async function getLlmProviders() {
 }
 
 export async function getLlmProviderById(id: string) {
-  const provider = await prisma.llmProvider.findUnique({
-    where: { id },
-  });
+  const [provider] = await db
+    .select()
+    .from(llmProvider)
+    .where(eq(llmProvider.id, id))
+    .limit(1);
 
   if (!provider) return null;
 
@@ -48,9 +58,11 @@ export async function getLlmProviderById(id: string) {
 }
 
 export async function getLlmProviderCredentials(id: string) {
-  const provider = await prisma.llmProvider.findUnique({
-    where: { id },
-  });
+  const [provider] = await db
+    .select()
+    .from(llmProvider)
+    .where(eq(llmProvider.id, id))
+    .limit(1);
 
   if (!provider) {
     throw new Error("LLM provider not found");
@@ -69,16 +81,17 @@ export async function getLlmProviderCredentials(id: string) {
 export async function createLlmProvider(
   input: CreateLlmProviderInput,
 ) {
-  const provider = await prisma.llmProvider.create({
-    data: {
+  const [provider] = await db
+    .insert(llmProvider)
+    .values({
       name: input.name.trim().toLowerCase(),
       apiKeyEncrypted: encryptApiKey(input.apiKey),
       defaultModel: input.defaultModel,
       priority: input.priority ?? 1,
       dailyTokenLimit: input.dailyTokenLimit ?? null,
       enabled: input.enabled ?? true,
-    },
-  });
+    })
+    .returning({ id: llmProvider.id });
 
   return getLlmProviderById(provider.id);
 }
@@ -105,18 +118,40 @@ export async function updateLlmProvider(
       : {}),
   };
 
-  const provider = await prisma.llmProvider.update({
-    where: { id },
-    data,
-  });
+  if (Object.keys(data).length === 0) {
+    const existing = await getLlmProviderById(id);
+
+    if (!existing) {
+      throw new Error(`LLM provider not found: ${id}`);
+    }
+
+    return existing;
+  }
+
+  const [provider] = await db
+    .update(llmProvider)
+    .set(data)
+    .where(eq(llmProvider.id, id))
+    .returning({ id: llmProvider.id });
+
+  if (!provider) {
+    throw new Error(`LLM provider not found: ${id}`);
+  }
 
   return getLlmProviderById(provider.id);
 }
 
 export async function deleteLlmProvider(id: string) {
-  return prisma.llmProvider.delete({
-    where: { id },
-  });
+  const [deleted] = await db
+    .delete(llmProvider)
+    .where(eq(llmProvider.id, id))
+    .returning();
+
+  if (!deleted) {
+    throw new Error(`LLM provider not found: ${id}`);
+  }
+
+  return deleted;
 }
 
 export async function addProviderTokenUsage(
@@ -130,7 +165,7 @@ export async function addProviderTokenUsage(
   // Дата учёта — UTC. Счётчик обнуляется при первом запросе нового дня.
   const today = new Date().toISOString().slice(0, 10);
 
-  await prisma.$executeRaw`
+  await db.execute(sql`
     UPDATE "LlmProvider"
     SET
       "usedTokensToday" = CASE
@@ -138,14 +173,21 @@ export async function addProviderTokenUsage(
           THEN ${tokens}
         ELSE "usedTokensToday" + ${tokens}
       END,
-      "usageDate" = ${today}::date,
-      "updatedAt" = NOW()
+      "usageDate" = ${today}::date
     WHERE "id" = ${id}
-  `;
+  `);
 
-  return prisma.llmProvider.findUniqueOrThrow({
-    where: { id },
-  });
+  const [provider] = await db
+    .select()
+    .from(llmProvider)
+    .where(eq(llmProvider.id, id))
+    .limit(1);
+
+  if (!provider) {
+    throw new Error(`LLM provider not found: ${id}`);
+  }
+
+  return provider;
 }
 
 export async function disableLlmProviderUntil(
@@ -153,28 +195,43 @@ export async function disableLlmProviderUntil(
   until: Date,
   error: string,
 ) {
-  return prisma.llmProvider.update({
-    where: { id },
-    data: {
+  const [provider] = await db
+    .update(llmProvider)
+    .set({
       disabledUntil: until,
       lastError: error,
       lastErrorAt: new Date(),
-    },
-  });
+    })
+    .where(eq(llmProvider.id, id))
+    .returning();
+
+  if (!provider) {
+    throw new Error(`LLM provider not found: ${id}`);
+  }
+
+  return provider;
 }
 
 export async function recordLlmProviderError(
   id: string,
   error: string,
 ) {
-  return prisma.llmProvider.update({
-    where: { id },
-    data: {
+  const [provider] = await db
+    .update(llmProvider)
+    .set({
       lastError: error,
       lastErrorAt: new Date(),
-    },
-  });
+    })
+    .where(eq(llmProvider.id, id))
+    .returning();
+
+  if (!provider) {
+    throw new Error(`LLM provider not found: ${id}`);
+  }
+
+  return provider;
 }
+
 export class LlmProvidersUnavailableError extends Error {
   constructor(message: string) {
     super(message);
