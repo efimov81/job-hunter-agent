@@ -25,6 +25,7 @@ export const humanDecision = pgEnum("HumanDecision", ['INTERESTED', 'MAYBE', 'NO
 export const vacancyEmailType = pgEnum("VacancyEmailType", ['UNKNOWN', 'EMPLOYER_MESSAGE', 'REJECTION', 'INTERVIEW', 'OTHER'])
 export const vacancyFolder = pgEnum("VacancyFolder", ['INBOX', 'WATCHLIST', 'ARCHIVE', 'REJECTED', 'INTERVIEWS'])
 export const vacancySource = pgEnum("VacancySource", ['HH', 'RABOTA_RU'])
+export const vacancyTagSource = pgEnum("VacancyTagSource", ['MANUAL', 'AI'])
 
 
 export const aiAnalysisRun = pgTable("AiAnalysisRun", {
@@ -279,6 +280,7 @@ export const tag = pgTable("Tag", {
 export const vacancyTag = pgTable("VacancyTag", {
 	vacancyId: uuid().notNull(),
 	tagId: uuid().notNull(),
+	source: vacancyTagSource().default('MANUAL').notNull(),
 	createdAt: timestamp({ precision: 3, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (table) => [
 	index("VacancyTag_tagId_idx").using("btree", table.tagId.asc().nullsLast()),
@@ -292,5 +294,5 @@ export const vacancyTag = pgTable("VacancyTag", {
 		foreignColumns: [tag.id],
 		name: "VacancyTag_tagId_fkey"
 	}).onUpdate("cascade").onDelete("cascade"),
-	primaryKey({ columns: [table.vacancyId, table.tagId], name: "VacancyTag_pkey" }),
+	primaryKey({ columns: [table.vacancyId, table.tagId, table.source], name: "VacancyTag_pkey" }),
 ]);

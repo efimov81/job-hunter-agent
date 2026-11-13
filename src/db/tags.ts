@@ -1,7 +1,8 @@
 
 import {
+  and,
   asc,
-  count,
+  countDistinct,
   eq,
   inArray,
 } from "drizzle-orm";
@@ -22,7 +23,7 @@ export async function getTags() {
       color: tag.color,
       createdAt: tag.createdAt,
       updatedAt: tag.updatedAt,
-      vacancyCount: count(vacancyTag.vacancyId),
+      vacancyCount: countDistinct(vacancyTag.vacancyId),
     })
     .from(tag)
     .leftJoin(vacancyTag, eq(tag.id, vacancyTag.tagId))
@@ -92,7 +93,7 @@ export async function deleteTag(id: string) {
 // Получить теги вакансии
 export async function getVacancyTags(vacancyId: string) {
   return db
-    .select({
+    .selectDistinct({
       id: tag.id,
       name: tag.name,
       color: tag.color,
@@ -105,10 +106,10 @@ export async function getVacancyTags(vacancyId: string) {
     .orderBy(asc(tag.name));
 }
 
-// Полностью заменить набор тегов вакансии
-export async function setVacancyTags(
+async function replaceVacancyTags(
   vacancyId: string,
   tagIds: string[],
+  source: "MANUAL" | "AI",
 ) {
   const uniqueTagIds = [...new Set(tagIds)];
 
@@ -136,7 +137,12 @@ export async function setVacancyTags(
 
     await tx
       .delete(vacancyTag)
-      .where(eq(vacancyTag.vacancyId, vacancyId));
+      .where(
+        and(
+          eq(vacancyTag.vacancyId, vacancyId),
+          eq(vacancyTag.source, source),
+        ),
+      );
 
     if (uniqueTagIds.length > 0) {
       await tx
@@ -145,12 +151,13 @@ export async function setVacancyTags(
           uniqueTagIds.map((tagId) => ({
             vacancyId,
             tagId,
+            source,
           })),
         );
     }
 
     return tx
-      .select({
+      .selectDistinct({
         id: tag.id,
         name: tag.name,
         color: tag.color,
@@ -162,4 +169,18 @@ export async function setVacancyTags(
       .where(eq(vacancyTag.vacancyId, vacancyId))
       .orderBy(asc(tag.name));
   });
+}
+
+export async function setVacancyTags(
+  vacancyId: string,
+  tagIds: string[],
+) {
+  return replaceVacancyTags(vacancyId, tagIds, "MANUAL");
+}
+
+export async function replaceAiVacancyTags(
+  vacancyId: string,
+  tagIds: string[],
+) {
+  return replaceVacancyTags(vacancyId, tagIds, "AI");
 }
