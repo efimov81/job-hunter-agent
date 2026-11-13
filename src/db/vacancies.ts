@@ -571,7 +571,7 @@ export async function getVacancies(
   if (vacancyIds.length > 0) {
     const [tagRows, analysisRows] = await Promise.all([
       db
-        .select({
+        .selectDistinct({
           vacancyId: vacancyTag.vacancyId,
           id: tag.id,
           name: tag.name,
@@ -664,7 +664,7 @@ export async function getVacancyDetails(id: string) {
         .limit(1),
 
       db
-        .select({
+        .selectDistinct({
           id: tag.id,
           name: tag.name,
           color: tag.color,

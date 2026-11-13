@@ -69,6 +69,34 @@ export const aiAnalysisRun = pgTable("AiAnalysisRun", {
 	}).onUpdate("cascade").onDelete("set null"),
 ]);
 
+export const vacancyClassificationRun = pgTable("VacancyClassificationRun", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	vacancyId: uuid().notNull(),
+	provider: text().notNull(),
+	model: text().notNull(),
+	promptVersion: text().notNull(),
+	status: aiRunStatus().default('QUEUED').notNull(),
+	summary: text(),
+	rawOutput: jsonb(),
+	inputTokens: integer(),
+	outputTokens: integer(),
+	totalTokens: integer(),
+	durationMs: integer(),
+	error: text(),
+	startedAt: timestamp({ precision: 3, mode: 'date' }),
+	completedAt: timestamp({ precision: 3, mode: 'date' }),
+	createdAt: timestamp({ precision: 3, mode: 'date' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (table) => [
+	index("VacancyClassificationRun_provider_model_idx").using("btree", table.provider.asc().nullsLast(), table.model.asc().nullsLast()),
+	index("VacancyClassificationRun_status_idx").using("btree", table.status.asc().nullsLast()),
+	index("VacancyClassificationRun_vacancyId_createdAt_idx").using("btree", table.vacancyId.asc().nullsLast(), table.createdAt.asc().nullsLast()),
+	foreignKey({
+		columns: [table.vacancyId],
+		foreignColumns: [vacancy.id],
+		name: "VacancyClassificationRun_vacancyId_fkey"
+	}).onUpdate("cascade").onDelete("cascade"),
+]);
+
 export const collectionResult = pgTable("CollectionResult", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	collectionRunId: uuid().notNull(),

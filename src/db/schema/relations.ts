@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm/relations";
 import {
 	vacancy,
 	aiAnalysisRun,
+	vacancyClassificationRun,
 	candidateProfileVersion,
 	collectionRun,
 	collectionResult,
@@ -25,8 +26,16 @@ export const aiAnalysisRunRelations = relations(aiAnalysisRun, ({ one }) => ({
 	}),
 }));
 
+export const vacancyClassificationRunRelations = relations(vacancyClassificationRun, ({ one }) => ({
+	vacancy: one(vacancy, {
+		fields: [vacancyClassificationRun.vacancyId],
+		references: [vacancy.id]
+	}),
+}));
+
 export const vacancyRelations = relations(vacancy, ({ many }) => ({
 	aiAnalysisRuns: many(aiAnalysisRun),
+	vacancyClassificationRuns: many(vacancyClassificationRun),
 	collectionResults: many(collectionResult),
 	humanReviews: many(humanReview),
 	applications: many(application),

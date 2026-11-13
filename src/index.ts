@@ -16,6 +16,7 @@ import {
 } from "./db/vacancies.js";
 import { getCandidateProfile } from "./db/profile.js";
 import { analyzeVacancy } from "./ai/agents/job-fit/job-fit.service.js";
+import { classifyVacancyById } from "./ai/agents/vacancy-classifier/vacancy-classifier.service.js";
 
 serveStdio(() => {
     const server = new McpServer({
@@ -298,6 +299,40 @@ serveStdio(() => {
                         text: error instanceof Error
                             ? error.message
                             : "Vacancy analysis error",
+                    }],
+                };
+            }
+        },
+    );
+
+
+    server.registerTool(
+        "classify_vacancy",
+        {
+            description:
+                "Classify a vacancy, assign AI tags, and save the classification run to PostgreSQL.",
+            inputSchema: z.object({
+                vacancyId: z.string().min(1),
+            }),
+        },
+        async ({ vacancyId }) => {
+            try {
+                const result = await classifyVacancyById(vacancyId);
+
+                return {
+                    content: [{
+                        type: "text",
+                        text: JSON.stringify(result, null, 2),
+                    }],
+                };
+            } catch (error) {
+                return {
+                    isError: true,
+                    content: [{
+                        type: "text",
+                        text: error instanceof Error
+                            ? error.message
+                            : "Vacancy classification error",
                     }],
                 };
             }

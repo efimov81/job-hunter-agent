@@ -6,7 +6,9 @@ import {
   moveVacancy,
 } from "../../db/vacancies.js";
 import { analyzeVacancy } from "../../ai/agents/job-fit/job-fit.service.js";
+import { classifyVacancyById } from "../../ai/agents/vacancy-classifier/vacancy-classifier.service.js";
 import { getVacancyAnalyses } from "../../db/analysis.js";
+import { getVacancyClassificationRuns } from "../../db/classifications.js";
 import type { vacancyFolder } from "../../db/schema/schema.js";
 
 type VacancyFolder = (typeof vacancyFolder.enumValues)[number];
@@ -182,6 +184,71 @@ const vacancyAnalysesResponseSchema = {
     pagination: paginationSchema,
   },
   required: ["items", "pagination"],
+} as const;
+
+const vacancyClassificationResultSchema = {
+  type: "object",
+  properties: {
+    summary: { type: "string" },
+    selectedTagIds: { type: "array", items: { type: "string" } },
+    suggestedTags: { type: "array", items: { type: "string" } },
+    markers: { type: "array", items: { type: "string" } },
+  },
+  required: ["summary", "selectedTagIds", "suggestedTags", "markers"],
+} as const;
+
+const vacancyClassificationRunSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    vacancyId: { type: "string" },
+    provider: { type: "string" },
+    model: { type: "string" },
+    promptVersion: { type: "string" },
+    status: { type: "string" },
+    summary: { type: ["string", "null"] },
+    rawOutput: {
+      type: ["object", "null"],
+      additionalProperties: true,
+    },
+    inputTokens: { type: ["integer", "null"] },
+    outputTokens: { type: ["integer", "null"] },
+    totalTokens: { type: ["integer", "null"] },
+    durationMs: { type: ["integer", "null"] },
+    error: { type: ["string", "null"] },
+    startedAt: { type: ["string", "null"], format: "date-time" },
+    completedAt: { type: ["string", "null"], format: "date-time" },
+    createdAt: { type: "string", format: "date-time" },
+  },
+  required: [
+    "id",
+    "vacancyId",
+    "provider",
+    "model",
+    "promptVersion",
+    "status",
+    "summary",
+    "rawOutput",
+    "inputTokens",
+    "outputTokens",
+    "totalTokens",
+    "durationMs",
+    "error",
+    "startedAt",
+    "completedAt",
+    "createdAt",
+  ],
+} as const;
+
+const vacancyClassificationResponseSchema = {
+  type: "object",
+  properties: {
+    success: { type: "boolean" },
+    classificationId: { type: "string" },
+    vacancyId: { type: "string" },
+    result: vacancyClassificationResultSchema,
+  },
+  required: ["success", "classificationId", "vacancyId", "result"],
 } as const;
 
 const analysisResponseSchema = {
@@ -380,6 +447,71 @@ export async function vacanciesRoutes(app: FastifyInstance) {
       }
 
       return getVacancyAnalyses(request.params.id, page, limit);
+    },
+  );
+
+  app.get<{ Params: { id: string } }>(
+    "/api/vacancies/:id/classifications",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Get vacancy classification history",
+        params: vacancyParamsSchema,
+        response: {
+          200: {
+            type: "array",
+            items: vacancyClassificationRunSchema,
+          },
+          404: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const vacancy = await getVacancyDetails(request.params.id);
+
+      if (!vacancy) {
+        return reply.code(404).send({ error: "Vacancy not found" });
+      }
+
+      return getVacancyClassificationRuns(request.params.id);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/api/vacancies/:id/classify",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Classify vacancy with AI",
+        params: vacancyParamsSchema,
+        response: {
+          200: vacancyClassificationResponseSchema,
+          400: errorSchema,
+          404: errorSchema,
+          500: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        return await classifyVacancyById(request.params.id);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+
+        if (message.startsWith("Vacancy not found")) {
+          return reply.code(404).send({ error: message });
+        }
+
+        if (message.startsWith("Vacancy has no description")) {
+          return reply.code(400).send({ error: message });
+        }
+
+        request.log.error(error);
+        return reply.code(500).send({
+          error: "Failed to classify vacancy",
+          message: message || "Unknown error",
+        });
+      }
     },
   );
 
