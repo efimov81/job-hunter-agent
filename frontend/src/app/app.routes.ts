@@ -38,6 +38,12 @@ export const routes: Routes = [
       import('./pages/providers/providers').then(m => m.Providers),
   },
   {
+    path: 'search-scenarios',
+    loadComponent: () =>
+      import('./pages/search-scenarios/search-scenarios')
+        .then(m => m.SearchScenarios),
+  },
+  {
     path: '**',
     redirectTo: 'vacancies',
   },

@@ -52,21 +52,21 @@ async function main() {
     );
 
     // Загрузка описаний каждые 30 минут.
-    await boss.schedule(
-      FETCH_VACANCY_DETAILS_QUEUE,
-      "*/30 * * * *",
-      {
-        detailsLimit: defaultCollectionOptions.detailsLimit,
-      },
-      {
-        tz: TIMEZONE,
-        key: "details-every-30-minutes",
-        retryLimit: 2,
-        retryDelay: 60,
-        retryBackoff: true,
-        missed: "once",
-      },
-    );
+    // await boss.schedule(
+    //   FETCH_VACANCY_DETAILS_QUEUE,
+    //   "*/30 * * * *",
+    //   {
+    //     detailsLimit: defaultCollectionOptions.detailsLimit,
+    //   },
+    //   {
+    //     tz: TIMEZONE,
+    //     key: "details-every-30-minutes",
+    //     retryLimit: 2,
+    //     retryDelay: 60,
+    //     retryBackoff: true,
+    //     missed: "once",
+    //   },
+    // );
 
     // AI-анализ каждую минуту.
     await boss.schedule(
@@ -100,7 +100,7 @@ async function main() {
 
     for (const queue of [
       COLLECT_VACANCIES_QUEUE,
-      FETCH_VACANCY_DETAILS_QUEUE,
+      // FETCH_VACANCY_DETAILS_QUEUE,
       ANALYZE_VACANCIES_QUEUE,
       SYNC_GMAIL_QUEUE,
     ]) {

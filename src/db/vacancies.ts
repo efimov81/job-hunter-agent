@@ -194,7 +194,7 @@ export async function saveVacancyCard(
     area: vacancyCard.area || undefined,
     workFormat:
       vacancyCard.workFormat &&
-      vacancyCard.workFormat !== "не указан"
+        vacancyCard.workFormat !== "не указан"
         ? vacancyCard.workFormat
         : undefined,
     publishedAt: publishedAt ?? undefined,
@@ -684,10 +684,10 @@ export async function getVacancyDetails(id: string) {
 
   const events = currentApplication
     ? await db
-        .select()
-        .from(applicationEvent)
-        .where(eq(applicationEvent.applicationId, currentApplication.id))
-        .orderBy(desc(applicationEvent.occurredAt))
+      .select()
+      .from(applicationEvent)
+      .where(eq(applicationEvent.applicationId, currentApplication.id))
+      .orderBy(desc(applicationEvent.occurredAt))
     : [];
 
   return {
@@ -696,9 +696,9 @@ export async function getVacancyDetails(id: string) {
     reviews,
     application: currentApplication
       ? {
-          ...currentApplication,
-          events,
-        }
+        ...currentApplication,
+        events,
+      }
       : null,
     tags,
   };

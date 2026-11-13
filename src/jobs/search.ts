@@ -31,6 +31,10 @@ interface BatchVacancy extends VacancySearchItem {
   matchedQueries: string[];
 }
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function searchHHVacancies({
   text,
   // area,
@@ -210,6 +214,8 @@ export async function searchHHVacanciesBatch({
         error: error instanceof Error ? error.message : "Unknown error",
       });
     }
+
+     await delay(2000 + Math.random() * 3000);
   }
 
   return {

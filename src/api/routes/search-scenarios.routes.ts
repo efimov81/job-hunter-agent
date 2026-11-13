@@ -11,6 +11,7 @@ import {
 
 import {
   COLLECT_VACANCIES_QUEUE,
+  FETCH_VACANCY_DETAILS_QUEUE,
 } from "../../queue/tasks.js";
 
 
@@ -344,6 +345,7 @@ export const searchScenariosRoutes: FastifyPluginAsync<{
           retryLimit: 2,
           retryDelay: 60,
           retryBackoff: true,
+          expireInSeconds: 3600,
         },
       );
 
@@ -360,5 +362,59 @@ export const searchScenariosRoutes: FastifyPluginAsync<{
         scenarioId: scenario.id,
       });
     },
+
+
   );
+
+
+  // Ручной запуск загрузки полных описаний
+  app.post(
+    "/api/vacancies/fetch-details",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Fetch full descriptions for pending vacancies",
+        response: {
+          202: {
+            type: "object",
+            properties: {
+              success: { type: "boolean" },
+              message: { type: "string" },
+              jobId: { type: "string" },
+            },
+            required: ["success", "message", "jobId"],
+          },
+          503: errorSchema,
+        },
+      },
+    },
+    async (_request, reply) => {
+      const jobId = await boss.send(
+        FETCH_VACANCY_DETAILS_QUEUE,
+        {
+          detailsLimit: 200,
+        },
+        {
+          retryLimit: 1,
+          retryDelay: 60,
+          retryBackoff: true,
+          expireInSeconds: 3600,
+          singletonKey: "all-pending-vacancy-details",
+        },
+      );
+
+      if (!jobId) {
+        return reply.code(503).send({
+          error: "A details job is already queued or could not be created",
+        });
+      }
+
+      return reply.code(202).send({
+        success: true,
+        message: "Vacancy details job queued",
+        jobId,
+      });
+    },
+  );
+
 };

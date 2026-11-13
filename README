@@ -17,6 +17,10 @@ Backend
 npm run api
 curl -f http://localhost:3000/documentation/json -o openapi.json
 
+BOSS
+очистка очередей
+PGBOSS_CLEANUP_CONFIRM=YES npx tsx src/queue/cleanup.ts
+
 Frontend
 npm run api:generate
 
