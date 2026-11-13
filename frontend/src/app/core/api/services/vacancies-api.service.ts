@@ -1,7 +1,9 @@
 
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { ApiConfiguration } from '../generated/api-configuration';
 import { VacanciesService } from '../generated/services/vacancies.service';
 
 export type VacanciesResponse =
@@ -29,6 +31,26 @@ export type VacancyAnalysesResponse =
 export type VacancyAnalysisItem =
   VacancyAnalysesResponse['items'][number];
 
+export interface VacancyClassificationResult {
+  summary: string;
+  selectedTagIds: string[];
+  suggestedTags: string[];
+  markers: string[];
+}
+
+export interface VacancyClassificationResponse {
+  success: boolean;
+  classificationId: string;
+  vacancyId: string;
+  result: VacancyClassificationResult;
+}
+
+export interface FetchVacancyDetailsResponse {
+  success: boolean;
+  message: string;
+  jobId: string;
+}
+
 export type VacancyFolder = 'INBOX' | 'WATCHLIST' |'INTERVIEWS' | 'REJECTED' | 'ARCHIVE';
 
 @Injectable({
@@ -36,6 +58,8 @@ export type VacancyFolder = 'INBOX' | 'WATCHLIST' |'INTERVIEWS' | 'REJECTED' | '
 })
 export class VacanciesApiService {
   private readonly api = inject(VacanciesService);
+  private readonly http = inject(HttpClient);
+  private readonly configuration = inject(ApiConfiguration);
 
   getVacancies(page = 1, limit = 20, folder?: VacancyFolder) {
     return this.api.apiVacanciesGet({ page, limit, folder });
@@ -47,6 +71,20 @@ export class VacanciesApiService {
 
   analyzeVacancy(id: string) {
     return this.api.apiVacanciesIdAnalyzePost({ id });
+  }
+
+  classifyVacancy(id: string) {
+    return this.http.post<VacancyClassificationResponse>(
+      `${this.configuration.rootUrl}/api/vacancies/${encodeURIComponent(id)}/classify`,
+      {},
+    );
+  }
+
+  fetchPendingDetails() {
+    return this.http.post<FetchVacancyDetailsResponse>(
+      `${this.configuration.rootUrl}/api/vacancies/fetch-details`,
+      {},
+    );
   }
 
   getVacancyAnalyses(id: string, page = 1, limit = 10) {

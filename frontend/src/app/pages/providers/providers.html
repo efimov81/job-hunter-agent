@@ -8,11 +8,115 @@
     </p>
   </div>
 
-  <button type="button" (click)="loadProviders()" [disabled]="loading()"
-    class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 disabled:opacity-50">
-    Refresh
-  </button>
+  <div class="flex flex-col gap-2 sm:flex-row">
+    <button type="button" (click)="showCreateForm() ? closeCreateForm() : openCreateForm()"
+      class="rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-400">
+      {{ showCreateForm() ? 'Cancel' : '+ Add Provider' }}
+    </button>
+
+    <button type="button" (click)="loadProviders()" [disabled]="loading()"
+      class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 disabled:opacity-50">
+      Refresh
+    </button>
+  </div>
 </div>
+
+@if (message()) {
+<div class="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+  {{ message() }}
+</div>
+}
+
+@if (showCreateForm()) {
+<section class="mb-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60">
+  <div class="border-b border-slate-800 px-5 py-4">
+    <h2 class="font-medium text-white">New Provider</h2>
+    <p class="mt-1 text-xs text-slate-500">
+      API keys are encrypted before they are stored.
+    </p>
+  </div>
+
+  <form (submit)="saveProvider($event)" class="space-y-5 p-5">
+    @if (createError()) {
+    <div class="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+      {{ createError() }}
+    </div>
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="provider-name" class="mb-2 block text-sm font-medium text-slate-300">
+          Provider
+        </label>
+        <select id="provider-name" [value]="providerName()"
+          (change)="providerName.set($any($event.target).value)"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none transition focus:border-indigo-500">
+          @for (type of providerTypes; track type.value) {
+          <option [value]="type.value">{{ type.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="provider-model" class="mb-2 block text-sm font-medium text-slate-300">
+          Default model
+        </label>
+        <input id="provider-model" type="text" required [value]="defaultModel()"
+          (input)="defaultModel.set($any($event.target).value)" placeholder="e.g. llama-3.3-70b-versatile"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-indigo-500" />
+      </div>
+    </div>
+
+    <div>
+      <label for="provider-api-key" class="mb-2 block text-sm font-medium text-slate-300">
+        API key
+      </label>
+      <input id="provider-api-key" type="password" required autocomplete="off" [value]="apiKey()"
+        (input)="apiKey.set($any($event.target).value)" placeholder="Enter API key"
+        class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-indigo-500" />
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="provider-priority" class="mb-2 block text-sm font-medium text-slate-300">
+          Priority
+        </label>
+        <input id="provider-priority" type="number" min="1" step="1" required [value]="priority()"
+          (input)="priority.set(+$any($event.target).value)"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none transition focus:border-indigo-500" />
+        <p class="mt-1 text-xs text-slate-500">Lower numbers are tried first.</p>
+      </div>
+
+      <div>
+        <label for="provider-daily-limit" class="mb-2 block text-sm font-medium text-slate-300">
+          Daily token limit
+        </label>
+        <input id="provider-daily-limit" type="number" min="1" step="1" [value]="dailyTokenLimit()"
+          (input)="dailyTokenLimit.set($any($event.target).value)" placeholder="No limit"
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-indigo-500" />
+        <p class="mt-1 text-xs text-slate-500">Leave empty for no limit.</p>
+      </div>
+    </div>
+
+    <label class="flex cursor-pointer items-center gap-3">
+      <input type="checkbox" [checked]="enabled()" (change)="enabled.set($any($event.target).checked)"
+        class="h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-500 focus:ring-indigo-500" />
+      <span class="text-sm text-slate-300">Enable provider immediately</span>
+    </label>
+
+    <div class="flex flex-col-reverse gap-2 border-t border-slate-800 pt-5 sm:flex-row sm:justify-end">
+      <button type="button" (click)="closeCreateForm()"
+        class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800">
+        Cancel
+      </button>
+      <button type="submit" [disabled]="saving()"
+        class="rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">
+        {{ saving() ? 'Saving...' : 'Add Provider' }}
+      </button>
+    </div>
+  </form>
+</section>
+}
 
 <!-- Summary -->
 <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">

@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 
@@ -6,6 +7,7 @@ import {
   SearchScenario,
   SearchScenariosApiService,
 } from '../../core/api/services/search-scenarios-api.service';
+import { VacanciesApiService } from '../../core/api/services/vacancies-api.service';
 
 @Component({
   selector: 'app-search-scenarios',
@@ -13,6 +15,7 @@ import {
 })
 export class SearchScenarios {
   private readonly api = inject(SearchScenariosApiService);
+  private readonly vacanciesApi = inject(VacanciesApiService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly scenarios = signal<SearchScenario[]>([]);
@@ -27,6 +30,7 @@ export class SearchScenarios {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly runningId = signal<string | null>(null);
+  readonly queueingDetails = signal(false);
 
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
@@ -166,7 +170,9 @@ export class SearchScenarios {
       )
       .subscribe({
         next: (result) => {
-          this.message.set(result.message || 'Collection job started.');
+          this.message.set(
+            `${result.message || 'Collection job started.'} Job ID: ${result.jobId}`,
+          );
         },
         error: (err: unknown) => {
           this.error.set(
@@ -174,5 +180,47 @@ export class SearchScenarios {
           );
         },
       });
+  }
+
+  fetchPendingDetails(): void {
+    if (this.queueingDetails()) {
+      return;
+    }
+
+    this.queueingDetails.set(true);
+    this.error.set(null);
+    this.message.set(null);
+
+    this.vacanciesApi
+      .fetchPendingDetails()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.queueingDetails.set(false)),
+      )
+      .subscribe({
+        next: (result) => {
+          this.message.set(`${result.message} Job ID: ${result.jobId}`);
+        },
+        error: (err: unknown) => {
+          this.error.set(this.getApiErrorMessage(
+            err,
+            'Failed to queue vacancy details.',
+          ));
+        },
+      });
+  }
+
+  private getApiErrorMessage(error: unknown, fallback: string): string {
+    if (
+      error instanceof HttpErrorResponse &&
+      typeof error.error === 'object' &&
+      error.error !== null &&
+      'error' in error.error &&
+      typeof error.error.error === 'string'
+    ) {
+      return error.error.error;
+    }
+
+    return error instanceof Error ? error.message : fallback;
   }
 }

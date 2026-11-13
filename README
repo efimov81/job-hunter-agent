@@ -33,6 +33,10 @@ Validate consract
 npx @redocly/cli@latest lint openapi.json --extends=spec
 -------------------------------------------------------------------
 
+GroQ
+Google acc
+https://console.groq.com/keys
+
 
 # Контекст проекта Job Hunter Agent
 

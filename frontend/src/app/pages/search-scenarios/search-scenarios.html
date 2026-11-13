@@ -6,10 +6,17 @@
     </p>
   </div>
 
-  <button type="button" (click)="createNew()"
-    class="w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-400 sm:w-auto">
-    + New Scenario
-  </button>
+  <div class="flex flex-col gap-2 sm:flex-row">
+    <button type="button" (click)="fetchPendingDetails()" [disabled]="queueingDetails()"
+      class="w-full rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+      {{ queueingDetails() ? 'Queueing...' : 'Fetch pending details' }}
+    </button>
+
+    <button type="button" (click)="createNew()"
+      class="w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-400 sm:w-auto">
+      + New Scenario
+    </button>
+  </div>
 </div>
 
 @if (error()) {
