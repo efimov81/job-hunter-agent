@@ -48,7 +48,11 @@
     </div>
 
     @if (vacancy().id; as id) {
-    <a [routerLink]="['/vacancies', id]" [queryParams]="{ folder: currentFolder() }"
+    <a [routerLink]="['/vacancies', id]" 
+      [queryParams]="{ 
+        folder: currentFolder(), 
+        page: currentPage() 
+      }"
       class="text-sm font-medium text-indigo-400 transition hover:text-indigo-300">
       View details →
     </a>

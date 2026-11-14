@@ -1,0 +1,190 @@
+<p>boss-jobs works!</p>
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight text-white">Background Jobs</h1>
+    <p class="mt-2 text-sm text-slate-400">
+      Monitor and manage background tasks
+    </p>
+  </div>
+
+  <button type="button" (click)="loadJobs()" [disabled]="loading()"
+    class="rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">
+    {{ loading() ? 'Refreshing...' : '↻ Refresh' }}
+  </button>
+</div>
+
+<!-- Stats -->
+<div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+  <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+    <div class="text-sm text-slate-400">Total jobs</div>
+    <div class="mt-2 text-3xl font-semibold text-white">{{ stats().total }}</div>
+  </div>
+
+  <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+    <div class="text-sm text-slate-400">Active</div>
+    <div class="mt-2 text-3xl font-semibold text-blue-400">{{ stats().active }}</div>
+  </div>
+
+  <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+    <div class="text-sm text-slate-400">Completed</div>
+    <div class="mt-2 text-3xl font-semibold text-emerald-400">{{ stats().completed }}</div>
+  </div>
+
+  <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+    <div class="text-sm text-slate-400">Failed</div>
+    <div class="mt-2 text-3xl font-semibold text-red-400">{{ stats().failed }}</div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="mb-4 flex flex-col gap-3 sm:flex-row">
+  <select (change)="onQueueChange($event)" [value]="selectedQueue()"
+    class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-indigo-500">
+    @for (queue of queues; track queue.value) {
+    <option [value]="queue.value">{{ queue.label }}</option>
+    }
+  </select>
+
+  <select (change)="onStateChange($event)" [value]="selectedState()"
+    class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-indigo-500">
+    @for (state of states; track state.value) {
+    <option [value]="state.value">{{ state.label }}</option>
+    }
+  </select>
+
+  <div class="flex-1"></div>
+
+  <span class="self-center text-sm text-slate-500">
+    {{ filteredJobs().length }} jobs shown
+  </span>
+</div>
+
+@if (actionMessage()) {
+<div class="mb-4 rounded-lg border border-emerald-800 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+  {{ actionMessage() }}
+</div>
+}
+
+@if (error()) {
+<div class="mb-4 flex items-center justify-between gap-4 rounded-lg border border-red-900 bg-red-500/10 px-4 py-3">
+  <p class="text-sm text-red-300">{{ error() }}</p>
+  <button type="button" (click)="loadJobs()" class="shrink-0 text-sm text-red-200 underline">
+    Try again
+  </button>
+</div>
+}
+
+<div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60">
+  @if (loading() && jobs().length === 0) {
+  <div class="flex items-center justify-center gap-3 px-5 py-16 text-sm text-slate-400">
+    <div class="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-indigo-400"></div>
+    Loading jobs...
+  </div>
+  } @else if (!loading() && filteredJobs().length === 0) {
+  <div class="px-5 py-16 text-center">
+    <h3 class="font-medium text-white">No jobs found</h3>
+    <p class="mt-2 text-sm text-slate-500">
+      There are no jobs matching the selected filters.
+    </p>
+  </div>
+  } @else {
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[900px] text-left text-sm">
+      <thead class="border-b border-slate-800 bg-slate-950/40 text-xs uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3 font-medium">Queue / Job</th>
+          <th class="px-4 py-3 font-medium">Status</th>
+          <th class="px-4 py-3 font-medium">Created</th>
+          <th class="px-4 py-3 font-medium">Started</th>
+          <th class="px-4 py-3 font-medium">Completed</th>
+          <th class="px-4 py-3 font-medium">Retries</th>
+          <th class="px-4 py-3 text-right font-medium">Actions</th>
+        </tr>
+      </thead>
+
+      <tbody class="divide-y divide-slate-800">
+        @for (job of filteredJobs(); track job.id) {
+        <tr class="transition hover:bg-slate-800/30">
+          <td class="px-4 py-4">
+            <div class="font-medium text-slate-200">{{ queueLabel(job.queue) }}</div>
+            <button type="button" (click)="toggleDetails(job.id)"
+              class="mt-1 font-mono text-xs text-slate-500 hover:text-indigo-300">
+              {{ job.id }}
+            </button>
+          </td>
+
+          <td class="px-4 py-4">
+            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium" [class]="statusClass(job.state)">
+              {{ job.state }}
+            </span>
+          </td>
+
+          <td class="px-4 py-4 whitespace-nowrap text-slate-400">
+            {{ formatDate(job.createdOn) }}
+          </td>
+
+          <td class="px-4 py-4 whitespace-nowrap text-slate-400">
+            {{ formatDate(job.startedOn) }}
+          </td>
+
+          <td class="px-4 py-4 whitespace-nowrap text-slate-400">
+            {{ formatDate(job.completedOn) }}
+          </td>
+
+          <td class="px-4 py-4 whitespace-nowrap text-slate-400">
+            {{ job.retryCount }} / {{ job.retryLimit }}
+          </td>
+
+          <td class="px-4 py-4">
+            <div class="flex justify-end gap-2">
+              @if (job.state === 'failed') {
+              <button type="button" (click)="retryJob(job)" [disabled]="busyJobId() === job.id"
+                class="rounded-md border border-indigo-500/40 px-3 py-1.5 text-xs font-medium text-indigo-300 transition hover:bg-indigo-500/10 disabled:opacity-50">
+                Retry
+              </button>
+              }
+
+              @if (job.state === 'created' || job.state === 'cancelled') {
+              <button type="button" (click)="deleteJob(job)" [disabled]="busyJobId() === job.id"
+                class="rounded-md border border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/10 disabled:opacity-50">
+                Delete
+              </button>
+              }
+
+              <button type="button" (click)="toggleDetails(job.id)"
+                class="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 transition hover:bg-slate-800">
+                {{ expandedJobId() === job.id ? 'Hide' : 'Details' }}
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        @if (expandedJobId() === job.id) {
+        <tr class="bg-slate-950/40">
+          <td colspan="7" class="px-4 py-5">
+            <div class="grid gap-5 lg:grid-cols-2">
+              <div>
+                <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Job data
+                </h3>
+                <pre
+                  class="max-h-80 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs leading-5 text-slate-300">{{ formatJson(job.data) }}</pre>
+              </div>
+
+              <div>
+                <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Job output / error
+                </h3>
+                <pre
+                  class="max-h-80 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs leading-5 text-slate-300">{{ formatJson(job.output) }}</pre>
+              </div>
+            </div>
+          </td>
+        </tr>
+        }
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+</div>

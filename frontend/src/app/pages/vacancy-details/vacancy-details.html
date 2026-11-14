@@ -1,5 +1,5 @@
 <div class="mb-6">
-  <a [routerLink]="['/vacancies']" [queryParams]="{ folder: returnFolder() }"
+  <a [routerLink]="['/vacancies']" [queryParams]="{ folder: returnFolder(), page: returnPage() }"
     class="text-sm text-slate-400 transition hover:text-white">
     ← Back to vacancies
   </a>
@@ -17,7 +17,10 @@
 <div class="rounded-xl border border-red-500/20 bg-red-500/5 p-6">
   <p class="text-sm text-red-400">{{ error() }}</p>
 
-  <a routerLink="/vacancies" class="mt-4 inline-block text-sm text-indigo-400 hover:text-indigo-300">
+  <a routerLink="/vacancies" [queryParams]="{
+    folder: returnFolder(),
+    page: returnPage()
+  }" class="mt-4 inline-block text-sm text-indigo-400 hover:text-indigo-300">
     Back to vacancies
   </a>
 </div>

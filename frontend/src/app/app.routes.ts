@@ -44,6 +44,11 @@ export const routes: Routes = [
         .then(m => m.SearchScenarios),
   },
   {
+    path: 'boss-jobs',
+    loadComponent: () =>
+      import('./pages/boss-jobs/boss-jobs').then(m => m.BossJobs),
+  },
+  {
     path: '**',
     redirectTo: 'vacancies',
   },

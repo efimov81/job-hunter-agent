@@ -25,4 +25,10 @@ export class VacancyCard {
       ? folder
       : 'INBOX';
   };
+
+  readonly currentPage = () => {
+    const page = Number(this.route.snapshot.queryParamMap.get('page') ?? 1);
+
+    return Number.isInteger(page) && page > 0 ? page : 1;
+  };
 }

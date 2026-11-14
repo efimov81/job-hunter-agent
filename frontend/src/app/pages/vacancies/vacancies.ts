@@ -51,9 +51,12 @@ export class Vacancies {
         const folder: VacancyFolder =
           validFolders.find((item) => item === value) ?? 'INBOX';
 
+        const pageParam = Number(params.get('page') ?? 1);
+        const page =
+          Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
+
         this.selectedFolder.set(folder);
-        this.pagination.set(null);
-        this.loadVacancies(1);
+        this.loadVacancies(page);
       });
   }
 
@@ -90,7 +93,7 @@ export class Vacancies {
     const pagination = this.pagination();
 
     if (pagination && pagination.page > 1) {
-      this.loadVacancies(pagination.page - 1);
+      this.navigateToPage(pagination.page - 1);
     }
   }
 
@@ -98,8 +101,16 @@ export class Vacancies {
     const pagination = this.pagination();
 
     if (pagination && pagination.page < pagination.totalPages) {
-      this.loadVacancies(pagination.page + 1);
+      this.navigateToPage(pagination.page + 1);
     }
+  }
+
+  private navigateToPage(page: number): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page },
+      queryParamsHandling: 'merge',
+    });
   }
 
   selectFolder(folder: VacancyFolder): void {
@@ -109,7 +120,10 @@ export class Vacancies {
 
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { folder },
+      queryParams: {
+        folder,
+        page: 1,
+      },
       queryParamsHandling: 'merge',
     });
   }

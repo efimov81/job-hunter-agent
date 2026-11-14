@@ -22,12 +22,15 @@ Backend
 npm run api
 curl -f http://localhost:3000/documentation/json -o openapi.json
 
+Frontend
+npm run api:generate
+
+-------------------------------------------------------------------
 BOSS
 очистка очередей
 PGBOSS_CLEANUP_CONFIRM=YES npx tsx src/queue/cleanup.ts
 
-Frontend
-npm run api:generate
+
 
 Validate consract
 npx @redocly/cli@latest lint openapi.json --extends=spec

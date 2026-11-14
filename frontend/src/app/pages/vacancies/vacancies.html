@@ -6,10 +6,7 @@
     </p>
   </div>
 
-  <button
-    type="button"
-    disabled
-    title="Search workflow is not connected yet"
+  <button type="button" disabled title="Search workflow is not connected yet"
     class="w-full cursor-not-allowed rounded-lg bg-indigo-500/50 px-4 py-2.5 text-sm font-medium text-white/60 sm:w-auto">
     + Find Jobs
   </button>
@@ -17,18 +14,16 @@
 
 <div class="mb-6 flex flex-wrap gap-2">
   @for (folder of folders; track folder.value) {
-    <button
-      type="button"
-      (click)="selectFolder(folder.value)"
-      class="rounded-lg border px-4 py-2 text-sm font-medium transition"
-      [class.border-indigo-500]="selectedFolder() === folder.value"
-      [class.bg-indigo-500/10]="selectedFolder() === folder.value"
-      [class.text-indigo-300]="selectedFolder() === folder.value"
-      [class.border-slate-700]="selectedFolder() !== folder.value"
-      [class.text-slate-400]="selectedFolder() !== folder.value"
-      [class.hover:bg-slate-800]="selectedFolder() !== folder.value">
-      {{ folder.label }}
-    </button>
+  <button type="button" (click)="selectFolder(folder.value)"
+    class="rounded-lg border px-4 py-2 text-sm font-medium transition"
+    [class.border-indigo-500]="selectedFolder() === folder.value"
+    [class.bg-indigo-500/10]="selectedFolder() === folder.value"
+    [class.text-indigo-300]="selectedFolder() === folder.value"
+    [class.border-slate-700]="selectedFolder() !== folder.value"
+    [class.text-slate-400]="selectedFolder() !== folder.value"
+    [class.hover:bg-slate-800]="selectedFolder() !== folder.value">
+    {{ folder.label }}
+  </button>
   }
 </div>
 
@@ -70,76 +65,69 @@
 
   <!-- Loading -->
   @if (loading()) {
-    <div class="flex items-center justify-center gap-3 px-5 py-16 text-sm text-slate-400">
-      <div class="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-indigo-400"></div>
-      Loading vacancies...
-    </div>
+  <div class="flex items-center justify-center gap-3 px-5 py-16 text-sm text-slate-400">
+    <div class="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-indigo-400"></div>
+    Loading vacancies...
+  </div>
   }
 
   <!-- Error -->
   @if (error()) {
-    <div class="flex flex-col items-center px-5 py-12 text-center">
-      <p class="text-sm text-red-400">{{ error() }}</p>
+  <div class="flex flex-col items-center px-5 py-12 text-center">
+    <p class="text-sm text-red-400">{{ error() }}</p>
 
-      <button
-        type="button"
-        (click)="loadVacancies(pagination()?.page ?? 1)"
-        class="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm text-white transition hover:bg-slate-700">
-        Try again
-      </button>
-    </div>
+    <button type="button" (click)="loadVacancies(pagination()?.page ?? 1)"
+      class="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm text-white transition hover:bg-slate-700">
+      Try again
+    </button>
+  </div>
   }
 
   <!-- Empty state -->
   @if (!loading() && !error() && vacancies().length === 0) {
-    <div class="flex flex-col items-center justify-center px-5 py-16 text-center sm:px-6 sm:py-20">
-      <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800 text-2xl text-slate-400">
-        ▤
-      </div>
-
-      <h3 class="font-medium text-white">No vacancies yet</h3>
-
-      <p class="mt-2 max-w-md text-sm leading-6 text-slate-500">
-        Once vacancies are collected, they will appear here.
-      </p>
+  <div class="flex flex-col items-center justify-center px-5 py-16 text-center sm:px-6 sm:py-20">
+    <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800 text-2xl text-slate-400">
+      ▤
     </div>
+
+    <h3 class="font-medium text-white">No vacancies yet</h3>
+
+    <p class="mt-2 max-w-md text-sm leading-6 text-slate-500">
+      Once vacancies are collected, they will appear here.
+    </p>
+  </div>
   }
 
   <!-- Vacancy items -->
   @if (vacancies().length > 0) {
-    <div class="divide-y divide-slate-800">
-      @for (vacancy of vacancies(); track vacancy.id ?? $index) {
-        <app-vacancy-card [vacancy]="vacancy" />
-      }
-    </div>
+  <div class="divide-y divide-slate-800">
+    @for (vacancy of vacancies(); track vacancy.id ?? $index) {
+    <app-vacancy-card [vacancy]="vacancy" />
+    }
+  </div>
   }
 
   <!-- Pagination -->
   @if (pagination() && pagination()!.totalPages > 1) {
-    <div class="flex flex-col gap-3 border-t border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex flex-col gap-3 border-t border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 
-      <span class="text-sm text-slate-500">
-        Page {{ pagination()!.page }} of {{ pagination()!.totalPages }}
-      </span>
+    <span class="text-sm text-slate-500">
+      Page {{ pagination()!.page }} of {{ pagination()!.totalPages }}
+    </span>
 
-      <div class="flex gap-2">
-        <button
-          type="button"
-          (click)="previousPage()"
-          [disabled]="loading() || pagination()!.page <= 1"
-          class="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
-          Previous
-        </button>
+    <div class="flex gap-2">
+      <button type="button" (click)="previousPage()" [disabled]="loading() || pagination()!.page <= 1"
+        class="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
+        Previous
+      </button>
 
-        <button
-          type="button"
-          (click)="nextPage()"
-          [disabled]="loading() || pagination()!.page >= pagination()!.totalPages"
-          class="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
-          Next
-        </button>
-      </div>
+      <button type="button" (click)="nextPage()"
+        [disabled]="loading() || pagination()!.page >= pagination()!.totalPages"
+        class="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
+        Next
+      </button>
     </div>
+  </div>
   }
 
 </div>

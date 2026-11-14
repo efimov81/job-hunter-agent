@@ -58,6 +58,12 @@ export class VacancyDetails {
     return folders.find((item) => item === folder) ?? 'INBOX';
   };
 
+  readonly returnPage = (): number => {
+    const page = Number(this.route.snapshot.queryParamMap.get('page') ?? 1);
+
+    return Number.isInteger(page) && page > 0 ? page : 1;
+  };
+
   private readonly router = inject(Router);
 
   readonly moving = signal(false);
@@ -185,8 +191,7 @@ export class VacancyDetails {
               error: (error: unknown) => {
                 if (this.currentId === id) {
                   this.classificationRefreshError.set(
-                    `Classification completed, but tags could not be refreshed: ${
-                      this.getApiErrorMessage(error, 'Unknown error')
+                    `Classification completed, but tags could not be refreshed: ${this.getApiErrorMessage(error, 'Unknown error')
                     }`,
                   );
                 }
