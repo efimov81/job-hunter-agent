@@ -18,6 +18,7 @@ import {
   vacancyFolder,
   collectionResult,
   aiAnalysisRun,
+  vacancyClassificationRun,
   humanReview,
   application,
   applicationEvent,
@@ -319,6 +320,45 @@ export async function getPendingVacancies(
     .where(and(...conditions))
     .orderBy(asc(vacancy.createdAt))
     .limit(limit);
+}
+
+function unclassifiedVacancyFilter() {
+  const classificationConditions = [
+    eq(vacancyClassificationRun.vacancyId, vacancy.id),
+    inArray(vacancyClassificationRun.status, ["COMPLETED", "RUNNING"]),
+  ];
+
+  return and(
+    eq(vacancy.collectionStatus, "COLLECTED"),
+    eq(vacancy.folder, "INBOX"),
+    isNotNull(vacancy.description),
+    notExists(
+      db
+        .select({ id: vacancyClassificationRun.id })
+        .from(vacancyClassificationRun)
+        .where(and(...classificationConditions)),
+    ),
+  );
+}
+
+export async function getVacanciesForClassification() {
+  return db
+    .select({
+      id: vacancy.id,
+      title: vacancy.title,
+    })
+    .from(vacancy)
+    .where(unclassifiedVacancyFilter())
+    .orderBy(asc(vacancy.createdAt));
+}
+
+export async function countVacanciesForClassification() {
+  const [result] = await db
+    .select({ count: count() })
+    .from(vacancy)
+    .where(unclassifiedVacancyFilter());
+
+  return result?.count ?? 0;
 }
 
 /**

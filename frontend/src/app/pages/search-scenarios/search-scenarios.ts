@@ -31,6 +31,7 @@ export class SearchScenarios {
   readonly saving = signal(false);
   readonly runningId = signal<string | null>(null);
   readonly queueingDetails = signal(false);
+  readonly queueingClassification = signal(false);
 
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
@@ -205,6 +206,38 @@ export class SearchScenarios {
           this.error.set(this.getApiErrorMessage(
             err,
             'Failed to queue vacancy details.',
+          ));
+        },
+      });
+  }
+
+  classifyPendingVacancies(): void {
+    if (this.queueingClassification()) {
+      return;
+    }
+
+    this.queueingClassification.set(true);
+    this.error.set(null);
+    this.message.set(null);
+
+    this.vacanciesApi
+      .classifyPendingVacancies()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.queueingClassification.set(false)),
+      )
+      .subscribe({
+        next: (result) => {
+          this.message.set(
+            result.jobId
+              ? `${result.message} Job ID: ${result.jobId}`
+              : result.message,
+          );
+        },
+        error: (err: unknown) => {
+          this.error.set(this.getApiErrorMessage(
+            err,
+            'Failed to queue vacancy classification.',
           ));
         },
       });

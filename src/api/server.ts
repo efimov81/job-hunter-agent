@@ -6,6 +6,7 @@ import swaggerUi from "@fastify/swagger-ui";
 
 import { createBoss } from "../queue/boss.js";
 import {
+  CLASSIFY_VACANCIES_QUEUE,
   COLLECT_VACANCIES_QUEUE,
   FETCH_VACANCY_DETAILS_QUEUE,
 } from "../queue/tasks.js";
@@ -34,6 +35,7 @@ async function start() {
 
     await boss.createQueue(COLLECT_VACANCIES_QUEUE);
     await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
+    await boss.createQueue(CLASSIFY_VACANCIES_QUEUE);
 
     app.addHook("onClose", async () => {
       await boss.stop();
@@ -68,7 +70,7 @@ async function start() {
       routePrefix: "/documentation",
     });
 
-    await app.register(vacanciesRoutes);
+    await app.register(vacanciesRoutes, { boss });
     await app.register(analysesRoutes);
     await app.register(profileRoutes);
     await app.register(dashboardRoutes);

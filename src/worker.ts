@@ -1,11 +1,14 @@
 
 import { searchHHVacancies } from "./jobs/search-collector.js";
 import { collectVacancyDetails } from "./jobs/details-collector.js";
+import { classifyPendingVacancies } from "./jobs/classification-collector.js";
 import { createBoss } from "./queue/boss.js";
 
 import {
+  CLASSIFY_VACANCIES_QUEUE,
   COLLECT_VACANCIES_QUEUE,
   FETCH_VACANCY_DETAILS_QUEUE,
+  type ClassifyVacanciesJobData,
   type CollectVacanciesJobData,
   type FetchVacancyDetailsJobData,
 } from "./queue/tasks.js";
@@ -17,6 +20,7 @@ async function main() {
 
   await boss.createQueue(COLLECT_VACANCIES_QUEUE);
   await boss.createQueue(FETCH_VACANCY_DETAILS_QUEUE);
+  await boss.createQueue(CLASSIFY_VACANCIES_QUEUE);
 
   // Поиск вакансий
   await boss.work<CollectVacanciesJobData>(
@@ -52,7 +56,21 @@ async function main() {
     },
   );
 
-  console.log("[Worker] Запущен. Обрабатываю поиск и загрузку описаний.");
+  await boss.work<ClassifyVacanciesJobData>(
+    CLASSIFY_VACANCIES_QUEUE,
+    async ([job]) => {
+      console.log(`[Worker] Классификация вакансий. Job ID: ${job.id}`);
+
+      const result = await classifyPendingVacancies();
+
+      console.log("[Worker] Классификация завершена:");
+      console.log(JSON.stringify(result, null, 2));
+    },
+  );
+
+  console.log(
+    "[Worker] Запущен. Обрабатываю поиск, загрузку описаний и ручную классификацию.",
+  );
 
   const shutdown = async () => {
     console.log("\n[Worker] Останавливаюсь...");

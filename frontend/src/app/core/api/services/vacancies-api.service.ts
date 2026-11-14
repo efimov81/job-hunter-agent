@@ -51,6 +51,13 @@ export interface FetchVacancyDetailsResponse {
   jobId: string;
 }
 
+export interface QueueVacancyClassificationResponse {
+  success: boolean;
+  message: string;
+  jobId: string | null;
+  pendingCount: number;
+}
+
 export type VacancyFolder = 'INBOX' | 'WATCHLIST' |'INTERVIEWS' | 'REJECTED' | 'ARCHIVE';
 
 @Injectable({
@@ -83,6 +90,13 @@ export class VacanciesApiService {
   fetchPendingDetails() {
     return this.http.post<FetchVacancyDetailsResponse>(
       `${this.configuration.rootUrl}/api/vacancies/fetch-details`,
+      {},
+    );
+  }
+
+  classifyPendingVacancies() {
+    return this.http.post<QueueVacancyClassificationResponse>(
+      `${this.configuration.rootUrl}/api/vacancies/classify-pending`,
       {},
     );
   }

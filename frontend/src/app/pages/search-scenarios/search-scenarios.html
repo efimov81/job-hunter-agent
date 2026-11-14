@@ -2,14 +2,19 @@
   <div>
     <h1 class="text-2xl font-semibold tracking-tight text-white">Search Scenarios</h1>
     <p class="mt-2 text-sm text-slate-400">
-      Manage search queries and collect vacancies from HH.ru
+      Manage searches, vacancy details, and AI classification
     </p>
   </div>
 
-  <div class="flex flex-col gap-2 sm:flex-row">
+  <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
     <button type="button" (click)="fetchPendingDetails()" [disabled]="queueingDetails()"
       class="w-full rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
       {{ queueingDetails() ? 'Queueing...' : 'Fetch pending details' }}
+    </button>
+
+    <button type="button" (click)="classifyPendingVacancies()" [disabled]="queueingClassification()"
+      class="w-full rounded-lg border border-indigo-500/40 px-4 py-2.5 text-sm font-medium text-indigo-300 transition hover:bg-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+      {{ queueingClassification() ? 'Queueing...' : 'Classify pending vacancies' }}
     </button>
 
     <button type="button" (click)="createNew()"

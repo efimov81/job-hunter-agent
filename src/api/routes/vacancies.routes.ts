@@ -1,10 +1,14 @@
 
-import type { FastifyInstance } from "fastify";
+import type { FastifyPluginAsync } from "fastify";
+import type { PgBoss } from "pg-boss";
 import {
+  countVacanciesForClassification,
   getVacancies,
   getVacancyDetails,
   moveVacancy,
 } from "../../db/vacancies.js";
+import { getLlmProviders } from "../../db/llm-providers.js";
+import { CLASSIFY_VACANCIES_QUEUE } from "../../queue/tasks.js";
 import { analyzeVacancy } from "../../ai/agents/job-fit/job-fit.service.js";
 import { classifyVacancyById } from "../../ai/agents/vacancy-classifier/vacancy-classifier.service.js";
 import { getVacancyAnalyses } from "../../db/analysis.js";
@@ -292,7 +296,9 @@ const moveVacancyResponseSchema = {
   required: ["id", "folder"],
 } as const;
 
-export async function vacanciesRoutes(app: FastifyInstance) {
+export const vacanciesRoutes: FastifyPluginAsync<{
+  boss: PgBoss;
+}> = async (app, { boss }) => {
   app.get<{ Querystring: VacanciesQuery }>(
     "/api/vacancies",
     {
@@ -515,6 +521,91 @@ export async function vacanciesRoutes(app: FastifyInstance) {
     },
   );
 
+  app.post(
+    "/api/vacancies/classify-pending",
+    {
+      schema: {
+        tags: ["Vacancies"],
+        summary: "Queue classification for pending vacancies",
+        response: {
+          200: {
+            type: "object",
+            properties: {
+              success: { type: "boolean" },
+              message: { type: "string" },
+              jobId: { type: ["string", "null"] },
+              pendingCount: { type: "integer" },
+            },
+            required: ["success", "message", "jobId", "pendingCount"],
+          },
+          202: {
+            type: "object",
+            properties: {
+              success: { type: "boolean" },
+              message: { type: "string" },
+              jobId: { type: "string" },
+              pendingCount: { type: "integer" },
+            },
+            required: ["success", "message", "jobId", "pendingCount"],
+          },
+          400: errorSchema,
+          409: errorSchema,
+        },
+      },
+    },
+    async (_request, reply) => {
+      const pendingCount = await countVacanciesForClassification();
+
+      if (pendingCount === 0) {
+        return reply.code(200).send({
+          success: true,
+          message: "No collected vacancies are awaiting classification.",
+          jobId: null,
+          pendingCount: 0,
+        });
+      }
+
+      const providers = await getLlmProviders();
+      const hasConfiguredProvider = providers.some(
+        (provider) =>
+          provider.enabled &&
+          provider.hasApiKey &&
+          (provider.name === "groq" || provider.name === "openrouter"),
+      );
+
+      if (!hasConfiguredProvider) {
+        return reply.code(400).send({
+          error:
+            "Enable Groq or OpenRouter and configure an API key on the Providers page.",
+        });
+      }
+
+      const jobId = await boss.send(
+        CLASSIFY_VACANCIES_QUEUE,
+        {},
+        {
+          singletonKey: "classify-pending-vacancies",
+          retryLimit: 0,
+          expireInSeconds: 86400,
+        },
+      );
+
+      if (!jobId) {
+        return reply.code(409).send({
+          error:
+            "A vacancy classification job is already queued or could not be created.",
+        });
+      }
+
+      return reply.code(202).send({
+        success: true,
+        message: `Classification job queued for ${pendingCount} vacancies.`,
+        jobId,
+        pendingCount,
+      });
+    },
+  );
+
   app.post<{ Params: { id: string } }>(
     "/api/vacancies/:id/analyze",
     {
@@ -584,4 +675,5 @@ export async function vacanciesRoutes(app: FastifyInstance) {
       return result;
     }
   );
-}
+
+};
